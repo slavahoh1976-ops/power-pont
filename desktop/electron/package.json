@@ -1,0 +1,140 @@
+{
+  "name": "power-pont",
+  "productName": "Power Pont",
+  "version": "1.0.0",
+  "description": "Power Pont — плейлист презентаций, редактор и режим докладчика: PPTX, PDF, Keynote (Mac), видео, NDI",
+  "author": "slavahoh1976",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node prepare.js",
+    "start": "node prepare.js && electron ."
+  },
+  "optionalDependencies": {
+    "@stagetimerio/grandiose": "^0.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "@electron/rebuild": "^3.7.1",
+    "pdfjs-dist": "3.11.174",
+    "pdf-lib": "1.17.1",
+    "jszip": "3.10.1",
+    "@fontsource/manrope": "^5.1.0",
+    "@fontsource/montserrat": "^5.1.0",
+    "@fontsource/pt-sans": "^5.1.0",
+    "@fontsource/roboto": "^5.1.0",
+    "@fontsource/open-sans": "^5.1.0",
+    "@fontsource/playfair-display": "^5.1.0"
+  },
+  "build": {
+    "appId": "io.github.slavahoh1976-ops.power-pont",
+    "productName": "Power Pont",
+    "copyright": "© 2026 slavahoh1976",
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map",
+      "!**/*.md",
+      "!**/*.d.ts",
+      "!**/*.cc",
+      "!**/*.h",
+      "!**/binding.gyp",
+      "!**/grandiose/ndi/**",
+      "!**/grandiose/src/**",
+      "!**/grandiose/scripts/**",
+      "!**/grandiose/build/**",
+      "!**/*.pdb",
+      "!**/*.iobj",
+      "!**/*.ipdb",
+      "!**/*.exp",
+      "!**/*.lib",
+      "!**/*.obj"
+    ],
+    "asarUnpack": [
+      "**/node_modules/@stagetimerio/grandiose/dist/**"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "pont",
+        "name": "Плейлист Power Pont",
+        "description": "Плейлист Power Pont",
+        "role": "Editor",
+        "icon": "build/icon"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "executableName": "Power-Pont",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Power Pont",
+      "uninstallDisplayName": "Power Pont",
+      "installerLanguages": [
+        "ru_RU"
+      ],
+      "language": "1049",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Power-Pont-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Power-Pont-Portable-${version}.exe"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity",
+      "minimumSystemVersion": "10.14",
+      "target": [
+        {
+          "target": "dir"
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSHighResolutionCapable": true,
+        "NSAppleEventsUsageDescription": "Power Pont открывает презентации Keynote: просит Keynote сохранить файл в PPTX или PDF.",
+        "NSCameraUsageDescription": "Камера на слайде (живое видео в презентации).",
+        "NSMicrophoneUsageDescription": "Живые субтитры и звук с микрофона."
+      }
+    }
+  }
+}

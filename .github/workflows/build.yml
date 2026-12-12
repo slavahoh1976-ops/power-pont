@@ -1,0 +1,203 @@
+name: Сборка Power Pont
+
+# Power Pont из index.html + оболочка desktop/electron.
+#  • Windows 10/11 x64 — Electron 33: установщик и версия без установки.
+#  • Mac Apple Silicon (M1–M4), macOS 11+ — Electron 33.
+#  • Mac Intel, начиная с macOS 10.14 Mojave — Electron 26 (последний, что работает на Mojave).
+# NDI — модуль grandiose (NDI SDK 6). Mac — подпись ad-hoc (первый запуск: правый клик → «Открыть»).
+# На каждой системе — самопроверка: запуск, плейлист в файл и обратно, показ с окном зрителей, NDI, кликер.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html", "VERSION", "desktop/**", ".github/workflows/build.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: power-pont-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    env:
+      npm_config_msvs_version: "2022"
+    defaults:
+      run:
+        working-directory: desktop/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Версия
+        shell: bash
+        run: |
+          VER=$(tr -d ' \r\n' < ../../VERSION); echo "VER=$VER" >> "$GITHUB_ENV"
+          grep -q "const PP_VERSION='$VER'" ../../index.html || { echo "::error::PP_VERSION в index.html не равна VERSION ($VER)"; exit 1; }
+          npm version "$VER" --no-git-tag-version --allow-same-version
+      - run: npm install --no-audit --no-fund
+      - name: NDI — модуль
+        shell: bash
+        run: |
+          if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
+          EV=$(node -p "require('electron/package.json').version")
+          npx @electron/rebuild -f -w @stagetimerio/grandiose -v $EV -a x64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - name: Программа без интернета (библиотеки и шрифты внутрь)
+        run: node prepare.js
+      - name: Сборка (установщик + без установки)
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - name: Самопроверка
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          $st = "$env:RUNNER_TEMP\selftest"; $env:PP_SELFTEST = $st
+          $p = Start-Process -FilePath "dist\win-unpacked\Power-Pont.exe" -PassThru
+          if (-not $p.WaitForExit(200000)) { $p.Kill(); Write-Warning "самопроверка зависла" }
+          if (Test-Path "$st\selftest.json") { Get-Content "$st\selftest.json"; Copy-Item "$st\selftest.json" dist\selftest-windows.json } else { Write-Warning "НЕТ ОТЧЁТА САМОПРОВЕРКИ" }
+      - name: Файлы
+        shell: bash
+        run: ls -la dist/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            desktop/electron/dist/Power-Pont-Setup-*.exe
+            desktop/electron/dist/Power-Pont-Portable-*.exe
+            desktop/electron/dist/selftest-windows.json
+          if-no-files-found: error
+          retention-days: 3
+
+  mac-apple-silicon:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: desktop/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Версия
+        run: |
+          VER=$(tr -d ' \r\n' < ../../VERSION); echo "VER=$VER" >> "$GITHUB_ENV"
+          npm version "$VER" --no-git-tag-version --allow-same-version
+      - run: npm install --no-audit --no-fund
+      - name: NDI — модуль
+        run: |
+          if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
+          EV=$(node -p "require('electron/package.json').version")
+          npx @electron/rebuild -f -w @stagetimerio/grandiose -v $EV -a arm64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - run: node prepare.js
+      - name: Сборка
+        run: npx electron-builder --mac dir --arm64 --publish never -c.mac.minimumSystemVersion=11.0
+      - name: Подпись ad-hoc, самопроверка, DMG и ZIP
+        run: |
+          APP=$(ls -d dist/mac*/*.app | head -1); echo "$APP"
+          codesign --force --deep --sign - "$APP" && codesign --verify --deep --strict "$APP"
+          echo "Минимальная macOS: $(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
+          ST="$RUNNER_TEMP/selftest"; mkdir -p "$ST"
+          PP_SELFTEST="$ST" "$APP/Contents/MacOS/Power Pont" & PID=$!
+          for i in $(seq 1 200); do [ -f "$ST/selftest.json" ] && break; sleep 1; done
+          sleep 2; kill $PID 2>/dev/null || true
+          [ -f "$ST/selftest.json" ] && { cat "$ST/selftest.json"; cp "$ST/selftest.json" dist/selftest-mac-arm.json; } || echo "::warning::нет отчёта самопроверки"
+          mkdir -p stage out && cp -R "$APP" stage/ && ln -s /Applications stage/Applications
+          hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-AppleSilicon-$VER.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "out/Power-Pont-Mac-AppleSilicon-$VER.zip"
+          cp dist/selftest-mac-arm.json out/ 2>/dev/null || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-arm
+          path: desktop/electron/out/*
+          if-no-files-found: error
+          retention-days: 3
+
+  mac-intel-mojave:
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "10.14"
+    defaults:
+      run:
+        working-directory: desktop/electron
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Версия
+        run: |
+          VER=$(tr -d ' \r\n' < ../../VERSION); echo "VER=$VER" >> "$GITHUB_ENV"
+          npm version "$VER" --no-git-tag-version --allow-same-version
+      - name: Electron 26 для Mojave
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --save-dev electron@26.6.10
+      - name: NDI — модуль под Electron 26
+        run: |
+          if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
+          npx @electron/rebuild -f -w @stagetimerio/grandiose -v 26.6.10 -a x64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - run: node prepare.js
+      - name: Сборка
+        run: npx electron-builder --mac dir --x64 --publish never -c.electronVersion=26.6.10 -c.mac.minimumSystemVersion=10.14
+      - name: Подпись ad-hoc, самопроверка, DMG и ZIP
+        run: |
+          APP=$(ls -d dist/mac*/*.app | head -1); echo "$APP"
+          codesign --force --deep --sign - "$APP" && codesign --verify --deep --strict "$APP"
+          echo "Минимальная macOS: $(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
+          otool -l "$APP/Contents/Frameworks/Electron Framework.framework/Electron Framework" | grep -E -A3 "LC_VERSION_MIN_MACOSX|LC_BUILD_VERSION" | head -6
+          ST="$RUNNER_TEMP/selftest"; mkdir -p "$ST"
+          PP_SELFTEST="$ST" "$APP/Contents/MacOS/Power Pont" & PID=$!
+          for i in $(seq 1 200); do [ -f "$ST/selftest.json" ] && break; sleep 1; done
+          sleep 2; kill $PID 2>/dev/null || true
+          [ -f "$ST/selftest.json" ] && { cat "$ST/selftest.json"; cp "$ST/selftest.json" dist/selftest-mac-intel.json; } || echo "::warning::нет отчёта самопроверки"
+          mkdir -p stage out && cp -R "$APP" stage/ && ln -s /Applications stage/Applications
+          hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-Intel-$VER.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "out/Power-Pont-Mac-Intel-$VER.zip"
+          cp dist/selftest-mac-intel.json out/ 2>/dev/null || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-intel
+          path: desktop/electron/out/*
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: [windows, mac-apple-silicon, mac-intel-mojave]
+    if: ${{ always() && needs.windows.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: art, merge-multiple: true }
+      - name: Публикация в Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(tr -d ' \r\n' < VERSION); tag="v$VER"
+          mkdir -p files && cp art/*.exe files/ && (cp art/*.dmg art/*.zip files/ 2>/dev/null || echo "::warning::Mac в этот выпуск не попал")
+          ls -la files art
+          for j in art/selftest-*.json; do [ -f "$j" ] && { echo "== $j"; cat "$j"; }; done
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" files/* --title "Power Pont $VER — Windows и Mac" --target "$GITHUB_SHA" --latest --notes "**Windows 10/11 (x64)**
+          • Power-Pont-Setup-$VER.exe — установщик (без прав администратора).
+          • Power-Pont-Portable-$VER.exe — без установки, можно запускать с флешки.
+
+          **Mac**
+          • Power-Pont-Mac-AppleSilicon-$VER.dmg — новые Mac (M1–M4), macOS 11 и новее.
+          • Power-Pont-Mac-Intel-$VER.dmg — Mac с процессором Intel, macOS 10.14 Mojave и новее.
+          Откройте DMG и перетащите Power Pont в «Программы». Первый запуск: правый клик по программе → «Открыть» → «Открыть».
+          Файлы Keynote (.key) открываются на Mac через установленный Keynote.
+
+          ZIP — то же самое архивом (нужны для автообновления). Сборка ${{ github.run_number }}."
