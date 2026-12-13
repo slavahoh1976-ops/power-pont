@@ -32,5 +32,8 @@ for (const [id, ws] of Object.entries(FAM)) {
 fs.writeFileSync(path.join(web, "fonts.css"), css);
 s = s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']+/g, "fonts.css").replace(/<link rel="preconnect"[^>]*>/g, "");
 if (/cdnjs\.cloudflare|fonts\.googleapis/.test(s)) throw new Error("в index.html остались ссылки в интернет");
+// плеер всех кодеков (из VLP): кадры от встроенного ffmpeg, HAP и DXV — сразу видеокартой
+fs.mkdirSync(path.join(web, "ff"), { recursive: true });
+for (const f of ["ffplayer.js", "texdec.js", "texdec-worker.js"]) fs.copyFileSync(path.join(__dirname, "ffweb", f), path.join(web, "ff", f));
 fs.writeFileSync(path.join(web, "index.html"), s);
 console.log("web/ готова: шрифтов " + nf + ", index.html " + Math.round(s.length / 1024) + " КБ");

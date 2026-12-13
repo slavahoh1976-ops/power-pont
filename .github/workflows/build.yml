@@ -50,6 +50,27 @@ jobs:
           if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
           EV=$(node -p "require('electron/package.json').version")
           npx @electron/rebuild -f -w @stagetimerio/grandiose -v $EV -a x64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - name: ffmpeg — все кодеки (лёгкая сборка VLP; если её нет — gyan.dev full)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force vendor/ffmpeg | Out-Null
+          $ok = $false
+          curl.exe -fL --retry 3 -o light.zip "https://github.com/slavahoh1976-ops/nalley/releases/download/ffmpeg-win/ffmpeg-win.zip"
+          if ($LASTEXITCODE -eq 0) {
+            7z x light.zip -ovendor/ffmpeg -y | Out-Null
+            $d = vendor/ffmpeg/ffmpeg.exe -hide_banner -decoders
+            if (($d -match ' hap ') -and ($d -match ' dxv ') -and ($d -match ' hevc ')) { $ok = $true; "::notice::ffmpeg: лёгкая сборка VLP" } else { Remove-Item vendor/ffmpeg/* -Force }
+          }
+          if (-not $ok) {
+            curl.exe -L --retry 3 -o ffmpeg.7z https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.7z
+            7z x ffmpeg.7z -offtmp -y | Out-Null
+            Get-ChildItem fftmp -Recurse -Include ffmpeg.exe | Copy-Item -Destination vendor/ffmpeg
+            "::warning::ffmpeg: лёгкой сборки нет — взят gyan full"
+          }
+          vendor/ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          $d = vendor/ffmpeg/ffmpeg.exe -hide_banner -decoders
+          foreach ($c in 'hap','dxv','prores','hevc','h264','mpeg2video','dnxhd','vp9') { if ($d -match " $c ") { "✓ $c" } else { "::warning::ffmpeg не читает $c" } }
+          "::notice::ffmpeg: $([math]::Round(((Get-ChildItem vendor/ffmpeg | Measure-Object Length -Sum).Sum)/1MB,1)) МБ"
       - name: Программа без интернета (библиотеки и шрифты внутрь)
         run: node prepare.js
       - name: Сборка (установщик + без установки)
@@ -96,12 +117,23 @@ jobs:
           if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
           EV=$(node -p "require('electron/package.json').version")
           npx @electron/rebuild -f -w @stagetimerio/grandiose -v $EV -a arm64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - name: ffmpeg — все кодеки (martin-riedl.de, Apple Silicon)
+        run: |
+          mkdir -p vendor/ffmpeg
+          curl -fL --retry 5 --retry-all-errors --max-time 600 -o ffmpeg.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip"
+          unzip -o ffmpeg.zip -d vendor/ffmpeg
+          chmod +x vendor/ffmpeg/ffmpeg; xattr -cr vendor/ffmpeg || true
+          vendor/ffmpeg/ffmpeg -hide_banner -version | head -1
+          D=$(vendor/ffmpeg/ffmpeg -hide_banner -decoders)
+          for c in hap dxv prores hevc h264 mpeg2video dnxhd vp9; do echo "$D" | grep -q " $c " && echo "✓ $c" || echo "::warning::ffmpeg не читает $c"; done
+          echo "::notice::ffmpeg: $(du -sh vendor/ffmpeg/ffmpeg | cut -f1)"
       - run: node prepare.js
       - name: Сборка
         run: npx electron-builder --mac dir --arm64 --publish never -c.mac.minimumSystemVersion=11.0
       - name: Подпись ad-hoc, самопроверка, DMG и ZIP
         run: |
           APP=$(ls -d dist/mac*/*.app | head -1); echo "$APP"
+          [ -f "$APP/Contents/Resources/ffmpeg/ffmpeg" ] && codesign --force --sign - "$APP/Contents/Resources/ffmpeg/ffmpeg"
           codesign --force --deep --sign - "$APP" && codesign --verify --deep --strict "$APP"
           echo "Минимальная macOS: $(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
           ST="$RUNNER_TEMP/selftest"; mkdir -p "$ST"
@@ -147,12 +179,23 @@ jobs:
         run: |
           if ! node -e "require('@stagetimerio/grandiose')" 2>/dev/null; then npm install @stagetimerio/grandiose@^0.2.0 --no-save --foreground-scripts > ndi-install.log 2>&1 || true; fi
           npx @electron/rebuild -f -w @stagetimerio/grandiose -v 26.6.10 -a x64 || { echo "::warning::NDI не собрался — версия будет без NDI"; tail -40 ndi-install.log 2>/dev/null; npm uninstall @stagetimerio/grandiose; }
+      - name: ffmpeg — все кодеки (Intel, macOS 10.13+, копия из VLP)
+        run: |
+          mkdir -p vendor/ffmpeg
+          curl -fL --retry 5 --retry-all-errors --max-time 600 -o ffmpeg.zip "https://github.com/slavahoh1976-ops/nalley/releases/download/ffmpeg-mac-intel/ffmpeg.zip"
+          unzip -o ffmpeg.zip -d vendor/ffmpeg
+          chmod +x vendor/ffmpeg/ffmpeg; xattr -cr vendor/ffmpeg || true
+          vendor/ffmpeg/ffmpeg -hide_banner -version | head -1
+          D=$(vendor/ffmpeg/ffmpeg -hide_banner -decoders)
+          for c in hap dxv prores hevc h264 mpeg2video dnxhd vp9; do echo "$D" | grep -q " $c " && echo "✓ $c" || echo "::warning::ffmpeg не читает $c"; done
+          echo "::notice::ffmpeg: $(du -sh vendor/ffmpeg/ffmpeg | cut -f1)"
       - run: node prepare.js
       - name: Сборка
         run: npx electron-builder --mac dir --x64 --publish never -c.electronVersion=26.6.10 -c.mac.minimumSystemVersion=10.14
       - name: Подпись ad-hoc, самопроверка, DMG и ZIP
         run: |
           APP=$(ls -d dist/mac*/*.app | head -1); echo "$APP"
+          [ -f "$APP/Contents/Resources/ffmpeg/ffmpeg" ] && codesign --force --sign - "$APP/Contents/Resources/ffmpeg/ffmpeg"
           codesign --force --deep --sign - "$APP" && codesign --verify --deep --strict "$APP"
           echo "Минимальная macOS: $(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
           otool -l "$APP/Contents/Frameworks/Electron Framework.framework/Electron Framework" | grep -E -A3 "LC_VERSION_MIN_MACOSX|LC_BUILD_VERSION" | head -6

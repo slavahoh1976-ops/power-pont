@@ -17,6 +17,18 @@ const INDEX = path.join(__dirname, "web", "index.html");
 const PRELOAD = path.join(__dirname, "preload.js");
 const ICON = path.join(__dirname, "build", "icon.png");
 const MAC = process.platform === "darwin";
+const { createFrameServer } = require("./ff/ffserve");
+const FFP = require("./ff/probe");
+
+/* ---------- встроенный ffmpeg: все кодеки (HAP, DXV, ProRes, HEVC, H.264, MPEG-2, DNxHD…) ---------- */
+function findFfmpeg() {
+  const exe = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+  const c = [process.resourcesPath && path.join(process.resourcesPath, "ffmpeg", exe), path.join(__dirname, "vendor", "ffmpeg", exe)];
+  for (const p of c) { try { if (p && fs.statSync(p).isFile()) { if (process.platform !== "win32") { try { fs.accessSync(p, fs.constants.X_OK); } catch (e) { fs.chmodSync(p, 0o755); } } return p; } } catch (e) { /* нет */ } }
+  return exe; // из системы (для разработки)
+}
+const FF = findFfmpeg();
+let ffServer = null;
 
 // видео со звуком запускаются сами (окна зрителей открываются без щелчка)
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -36,7 +48,7 @@ function displaysForPage() {
     id: String(d.id), label: d.label || "Дисплей " + (i + 1),
     left: d.bounds.x, top: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     availLeft: d.workArea.x, availTop: d.workArea.y, availWidth: d.workArea.width, availHeight: d.workArea.height,
-    devicePixelRatio: d.scaleFactor || 1, isPrimary: d.id === prim, isInternal: !!d.internal
+    devicePixelRatio: d.scaleFactor || 1, isPrimary: d.id === prim, isInternal: !!d.internal, hz: d.displayFrequency || 0
   }));
 }
 function sendDisplays() { if (main && !main.isDestroyed()) main.webContents.send("pp-displays", displaysForPage()); }
@@ -353,6 +365,21 @@ ipcMain.on("pp-place", (e, name, b) => placeOut(outs.get(name), b));
 ipcMain.on("pp-identify", () => identify());
 ipcMain.handle("pp-displays", () => displaysForPage());
 ipcMain.on("pp-ndi-caps", (e) => { loadNdi(); e.returnValue = { ok: !!ndiLib, err: ndiErr }; });
+ipcMain.on("pp-ff", (e) => { e.returnValue = ffServer ? { ok: true, port: ffServer.port, token: ffServer.token, ffmpeg: FF } : { ok: false }; });
+ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
+ipcMain.handle("pp-probe", async (e, file) => {
+  const info = await FFP.probe(FF, file);
+  if (!info.vcodec && !info.hasAudio) throw new Error("ffmpeg не узнал этот файл");
+  try { info.thumb = info.vcodec ? await FFP.thumbnail(FF, info) : null; } catch (x) { info.thumb = null; }
+  return info;
+});
+// файлы из плейлиста .pont, которые играет встроенный движок, кладём в папку программы
+ipcMain.handle("pp-cache-write", async (e, name, data) => {
+  const dir = path.join(app.getPath("userData"), "media"); fs.mkdirSync(dir, { recursive: true });
+  const p = path.join(dir, Date.now().toString(36) + "_" + String(name || "video").replace(/[\\/:*?"<>|]/g, "_"));
+  await fs.promises.writeFile(p, Buffer.from(data)); return p;
+});
+ipcMain.handle("pp-exists", (e, p) => { try { return fs.statSync(p).isFile(); } catch (x) { return false; } });
 ipcMain.handle("pp-ndi-stats", () => ndiStats());
 
 /* ---------- самопроверка для автосборки: PP_SELFTEST=<папка> ---------- */
@@ -370,6 +397,8 @@ function selftest(dir) {
       out.boot = await js("!!window.__ppSelf && window.__ppSelf.items() > 0");
       out.version = await js("window.__ppSelf ? window.__ppSelf.ver : null");
       out.displays = displaysForPage().map((d) => d.label + " " + d.width + "x" + d.height);
+      await wait(2500); out.autoOut = { displays: displaysForPage().length, windows: [...outs.values()].filter((w) => !w.isDestroyed() && w.isVisible()).length };
+      if (out.autoOut.displays > 1 && out.autoOut.windows < 1) out.autoOutFail = true;
       // плейлист одним файлом: сохранить и открыть обратно
       step("playlist"); out.playlist = await js("window.__ppSelf.playlistRoundtrip()");
       // показ: окно зрителей + NDI + кликер
@@ -388,8 +417,19 @@ function selftest(dir) {
       out.clickerOff = clickKeys.length === 0;
       out.afterStop = [...outs.values()].filter((w) => !w.isDestroyed()).length;
       if (MAC) out.keynoteScript = fs.existsSync("/usr/bin/osascript");
+      // все кодеки: делаем ролики HAP и ProRes встроенным ffmpeg и показываем их
+      out.ffmpeg = FF; out.ff = [];
+      for (const [codec, args] of [["hap", ["-c:v", "hap"]], ["prores", ["-c:v", "prores_ks", "-profile:v", "1"]], ["hevc", ["-c:v", "libx265", "-pix_fmt", "yuv420p"]], ["dxv", ["-c:v", "dxv", "-pix_fmt", "rgba"]], ["mpeg2", ["-c:v", "mpeg2video", "-q:v", "4"]], ["dnxhd", ["-c:v", "dnxhd", "-profile:v", "dnxhr_sq", "-pix_fmt", "yuv422p"]]]) {
+        const f = path.join(os.tmpdir(), "pp-selftest-" + codec + ".mov");
+        const r = await FFP.run(FF, ["-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=4", ...args, f], { timeout: 60000 });
+        if (r.err || !fs.existsSync(f)) { out.ff.push({ codec, made: false, why: String(r.stderr || r.err).slice(0, 200) }); continue; }
+        step("ff " + codec);
+        const t = await js("window.__ppSelf.ffTest(" + JSON.stringify(f) + ")");
+        out.ff.push(Object.assign({ codec }, t));
+      }
+      out.ffOk = out.ff.filter((x) => x.made !== false).every((x) => x.ok) && out.ff.some((x) => x.ok);
       out.ndiOk = !out.ndiCaps.ok || (out.ndi && out.ndi.frames > 0);
-      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk);
+      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail);
     } catch (e) { out.error = String(e && e.stack || e); }
     done();
   });
@@ -405,8 +445,9 @@ app.on("open-file", (e, p) => { e.preventDefault(); openPaths([p]); });
 openPaths(process.argv.slice(1));
 app.on("second-instance", (e, argv) => { openPaths(argv.slice(1)); if (main) { if (main.isMinimized()) main.restore(); main.focus(); } });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!FIRST) return;
+  try { ffServer = await createFrameServer(() => FF); } catch (e) { ffServer = null; }
   Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate([
     { label: APP_TITLE, submenu: [{ role: "about", label: "О программе «" + APP_TITLE + "»" }, { type: "separator" }, { role: "hide", label: "Скрыть" }, { role: "hideOthers", label: "Скрыть остальные" }, { role: "unhide", label: "Показать все" }, { type: "separator" }, { role: "quit", label: "Завершить «" + APP_TITLE + "»" }] },
     { label: "Правка", submenu: [{ role: "undo", label: "Отменить" }, { role: "redo", label: "Повторить" }, { type: "separator" }, { role: "cut", label: "Вырезать" }, { role: "copy", label: "Копировать" }, { role: "paste", label: "Вставить" }, { role: "selectAll", label: "Выбрать всё" }] },
@@ -421,9 +462,11 @@ app.whenReady().then(() => {
     for (const k of Object.keys(h)) { const l = k.toLowerCase(); if (l === "x-frame-options") delete h[k]; else if (l === "content-security-policy") h[k] = [].concat(h[k]).map((v) => String(v).replace(/frame-ancestors[^;]*;?/gi, "")); }
     cb({ responseHeaders: h });
   });
+  // как в VLP: Ctrl+Shift+D (⌘+Shift+D) гасит все выходы, даже если окно выхода закрыло программу
+  try { globalShortcut.register("CommandOrControl+Shift+D", () => { if (main && !main.isDestroyed()) main.webContents.send("pp-out-off"); for (const [n, w] of outs) if (n.startsWith("pp_out_") && !w.isDestroyed()) w.close(); }); } catch (e) { /* занято */ }
   screen.on("display-removed", () => { hideLost(); setTimeout(sendDisplays, 300); });
   for (const ev of ["display-added", "display-metrics-changed"]) screen.on(ev, () => setTimeout(() => { sendDisplays(); fitZoom(main); }, 300));
   createMain();
 });
-app.on("will-quit", () => { try { globalShortcut.unregisterAll(); } catch (e) { /* */ } hotStop(); });
+app.on("will-quit", () => { try { globalShortcut.unregisterAll(); } catch (e) { /* */ } hotStop(); if (ffServer) ffServer.close(); });
 app.on("window-all-closed", () => app.quit());

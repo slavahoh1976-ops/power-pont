@@ -187,6 +187,8 @@ svg{flex:none}
   <button id="qRedo" title="Вернуть (Ctrl+Y)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <button id="qStart" title="С начала (F5)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="m10 8 5 2.5-5 2.5z" fill="#fff"/><path d="M12 17v3"/></svg></button>
   <div class="ttl" id="docTitle">Power Pont</div>
+  <button id="verBtn" class="verbtn"><span id="verTxt">v</span><i class="upd"></i></button>
+  <button id="outBtn" class="outbtn" title="Видеовыход: экраны и NDI"><i class="dot"></i><span id="outLabel">Видеовыход: выкл</span></button>
   <button id="qPres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="4" width="13" height="10" rx="1"/><rect x="17" y="7" width="5" height="7" rx="1"/><path d="M8 14v4M5 18h6"/></svg>Режим докладчика</button>
 </header>
 <nav class="tabs" id="tabs">
@@ -423,9 +425,7 @@ svg{flex:none}
   <div class="bsc" id="bsc"></div>
 </div>
 
-<div class="modal" id="outM" hidden><div class="mbox" style="width:min(980px,100%)"><h3>Выходы показа <button id="outX" aria-label="Закрыть">✕</button></h3>
-  <div id="outBody"></div>
-</div></div>
+<div id="outM" class="outpop" hidden><div id="outBody"></div></div>
 <div class="modal" id="sizeM" hidden><div class="mbox" style="width:min(560px,100%)"><h3>Размер слайда <button id="szX" aria-label="Закрыть">✕</button></h3>
   <label class="lab" style="margin-bottom:12px">Размер слайдов <select id="szPre" style="width:300px"></select></label>
   <div style="display:grid;grid-template-columns:auto auto auto;gap:10px 12px;align-items:center;justify-content:start">
@@ -481,6 +481,26 @@ svg{flex:none}
 </div></div>
 
 <style>
+.verbtn{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e8e9ef;border-radius:16px;padding:4px 10px;font:600 12.5px Manrope,"Segoe UI",sans-serif;margin-right:8px;cursor:pointer;position:relative}
+.verbtn:hover{background:rgba(255,255,255,.14)}.verbtn .upd{display:none;width:8px;height:8px;border-radius:50%;background:#ffd36b;box-shadow:0 0 8px #ffd36b}.verbtn.new{border-color:#ffd36b;color:#fff}.verbtn.new .upd{display:block}
+.outbtn{display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e8e9ef;border-radius:16px;padding:5px 12px;font:600 12.5px Manrope,"Segoe UI",sans-serif;margin-right:10px;cursor:pointer;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+.outbtn:hover{background:rgba(255,255,255,.14)}#outBtn .dot{display:block!important;position:static!important;margin:0!important;box-shadow:none;z-index:auto;width:9px;height:9px;border-radius:50%;background:#7b7f8c;flex:none}.outbtn.live{border-color:#2fbf71}#outBtn.live .dot{background:#2fbf71;box-shadow:0 0 8px #2fbf71}
+.outpop{position:fixed;z-index:400;width:380px;max-height:calc(100vh - 70px);overflow:auto;background:#1b1e27;color:#e8e9ef;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;box-shadow:0 16px 48px rgba(0,0,0,.55);font:13px/1.4 Manrope,"Segoe UI",sans-serif}
+.outpop h4{margin:12px 0 8px;font-size:11.5px;font-weight:800;color:#9aa0ad;text-transform:uppercase;letter-spacing:.7px}.outpop h4:first-child{margin-top:2px}
+.outpop .dim{color:#9aa0ad;font-size:12.5px}.outpop .ohint{color:#9aa0ad;font-size:12.5px;margin:6px 0}
+.odisp{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin:2px 0}.odisp:hover{background:rgba(255,255,255,.06)}.odisp.main{cursor:default}.odisp.main:hover{background:none}.odisp.on{border-color:var(--acc)}
+.oscr{width:46px;height:28px;border:2px solid #9aa0ad;border-radius:4px;display:grid;place-items:center;font-weight:800;color:#9aa0ad;flex:none}.odisp.on .oscr{border-color:var(--acc);color:var(--acc)}
+.oinf{flex:1;min-width:0}.olink{border:0;background:none;color:var(--acc2);padding:2px 0 0;font-size:12px;cursor:pointer}.olink:hover{text-decoration:underline}
+.olive{font-size:10.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:5px;padding:2px 6px;letter-spacing:.4px}
+.oseg{display:flex;border-radius:6px;overflow:hidden;background:#2b2f3b}.oseg button{flex:1;border:0;background:none;color:#e8e9ef;padding:8px 4px;font-size:13px;cursor:pointer}.oseg button:hover{background:rgba(255,255,255,.07)}.oseg button.on{background:var(--acc);color:#fff;font-weight:700}
+.oexact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.oexg{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end;background:#13151c;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px}
+.oext{grid-column:1/-1;font-size:11.5px;color:var(--acc2);min-height:30px}.oexg label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#9aa0ad}
+#outM input,#outM select{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:7px 9px;background:#13151c;color:#e8e9ef;font:13px Manrope,"Segoe UI",sans-serif}#outM select{background:#2b2f3b;height:auto!important;line-height:1.3!important;min-height:34px}#outM input{height:auto!important;min-height:34px}#outBtn{display:flex!important;align-items:center!important;gap:8px!important;height:auto}#outM input:disabled,#outM select:disabled{opacity:.55}
+.orow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center}.obtn{border:1px solid rgba(255,255,255,.12);background:none;color:#e8e9ef;border-radius:7px;padding:6px 11px;cursor:pointer;font-size:12.5px}.obtn:hover{background:rgba(255,255,255,.07)}.obtn:disabled{opacity:.4;cursor:default;background:none}
+.obtn.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.obtn.danger{background:#e5484d;border-color:#e5484d;color:#fff}
+.ochk{display:flex!important;gap:8px;align-items:flex-start;font-size:12.5px;color:#e8e9ef;margin:8px 0 2px;cursor:pointer}#outM .ochk input{width:auto!important;min-height:0!important;margin-top:2px;accent-color:var(--acc)}
+.ndist{color:#9aa0ad;font-size:12.5px}.ndist.on{color:#3ddc84}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:8px 0}.ogrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--acc2)}
 .nat-only{display:none}html.native .nat-only{display:block}html.native button.nat-only{display:inline-block}
 #sbVer{border:0;background:none;color:var(--mut);font-size:12px;padding:0 8px;cursor:pointer}#sbVer:hover{color:var(--acc,#c43e1c)}
 .ndib{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}.ndib .row{display:flex;gap:12px;flex-wrap:wrap}.ndib .lab{display:flex;gap:8px;align-items:center;margin:6px 0}.ndist{font-size:12.5px;color:var(--mut);margin-top:6px}.ndist.on{color:#1a7f37;font-weight:600}
@@ -1317,14 +1337,15 @@ function thumbSize(it,i,mw,mh){const s=pageSize(it,pagesOf(it)[i]);const ar=s.w/
 async function mountPage(box,it,pi,o={}){
   const doc=box.ownerDocument;const tok=(box._tok=(box._tok||0)+1);
   const p=it&&pagesOf(it)[pi];if(!p||!it.rt){box.replaceChildren();return null;}
-  const sz=pageSize(it,p);const {w,h}=o.size||fitBox(box,sz.w/sz.h,o.pad||0);
+  const sz=pageSize(it,p);let {w,h}=o.size||fitBox(box,sz.w/sz.h,o.pad||0);let sxy=null;
+  if(o.fit&&!o.size&&o.fit!=='contain'){const BW=Math.max(10,box.clientWidth),BH=Math.max(10,box.clientHeight);if(o.fit==='cover'){const k=Math.max(BW/sz.w,BH/sz.h);w=Math.round(sz.w*k);h=Math.round(sz.h*k);}else{w=BW;h=BH;sxy=[BW/sz.w,BH/sz.h];}}
   const dpr=(doc.defaultView&&doc.defaultView.devicePixelRatio)||1;
   const wrap=doc.createElement('div');wrap.className='pg';wrap.style.width=w+'px';wrap.style.height=h+'px';
   if(it.kind==='pdf'){
     let src;try{src=await pdfCanvas(it,p,Math.round(w*dpr));}catch(e){return null;}
     if(box._tok!==tok)return null;
     const c=doc.createElement('canvas');c.className='pc';c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);wrap.append(c);
-  }else{const sl=renderSlide(it,p,doc,{live:o.live,sound:o.sound,lite:!!o.size&&!o.live});if(o.anim!=null)applyAnimState(sl,p,o.anim);sl.style.transform=`scale(${w/it.deck.W})`;wrap.append(sl);}
+  }else{const sl=renderSlide(it,p,doc,{live:o.live,sound:o.sound,lite:!!o.size&&!o.live});if(o.anim!=null)applyAnimState(sl,p,o.anim);sl.style.transform=sxy?`scale(${sxy[0]},${sxy[1]})`:`scale(${w/it.deck.W})`;wrap.append(sl);}
   const ov=doc.createElement('canvas');ov.className='ov';ov.width=Math.max(1,Math.round(w*dpr));ov.height=Math.max(1,Math.round(h*dpr));wrap.append(ov);
   if(o.dot){const d=doc.createElement('div');d.className='dot';wrap.append(d);wrap._dot=d;}
   Object.assign(wrap,{_ov:ov,_w:w,_h:h,_it:it,_pi:pi,_layers:o.layers||['annots'],_dpr:dpr});
@@ -1693,7 +1714,7 @@ function updUI(){
   $('[data-tab=pdf]').classList.toggle('hide',!pdf);
   $('[data-tab=fmt]').classList.toggle('hide',!(deck&&sel.length));
   $('[data-tab=tbl]').classList.toggle('hide',!(deck&&sel.length===1&&sel[0].t==='table'));
-  updMediaTab(deck,sel);if(S.tab==='anim')renderAnimPane(true);drawAnimTags();
+  updMediaTab(deck,sel);if(S.tab==='anim')renderAnimPane(true);drawAnimTags();if(!SH.on&&OUTS.some(alive))previewOuts();
   if((S.tab==='fmt'&&!(deck&&sel.length))||(S.tab==='tbl'&&!(deck&&sel.length===1&&sel[0].t==='table'))||(S.tab==='pdf'&&!pdf))setTab('home');
   // доступность кнопок
   const dis=(ids,v)=>ids.forEach(i=>{const e=document.getElementById(i);if(e)e.disabled=v;});
@@ -2042,7 +2063,7 @@ const grpXml='<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:
 async function exportPptx(it){
   if(S.edit)commitEdit();toast('Собираю PPTX…',60000);
   try{
-    const mexts=new Set();const tmpM=[];it.media=it.media||{};it.media.__poster=await blackPng();tmpM.push('__poster');for(const s0 of it.deck.slides)for(const o of s0.objs)if(o.t==='chart'&&o.chart){const b=await chartPng(o,it.deck);if(b){it.media['__chart_'+o.id]=b;tmpM.push('__chart_'+o.id);}}
+    const mexts=new Set();const tmpM=[];it.media=it.media||{};it.rt.ffBak=[];if(NAT)for(const s0 of it.deck.slides)for(const o of s0.objs)if(o.ff&&o.fpath){try{const r=await NAT.readFile(o.fpath);const ext=(r.name.split('.').pop()||'mov').toLowerCase();const k='__ff_'+o.id;it.media[k]=new Blob([r.data],{type:MIME[ext]||'video/quicktime'});tmpM.push(k);it.rt.ffBak.push([o,o.src]);o.src=k;}catch(e){console.warn(e);}}it.media.__poster=await blackPng();tmpM.push('__poster');for(const s0 of it.deck.slides)for(const o of s0.objs)if(o.t==='chart'&&o.chart){const b=await chartPng(o,it.deck);if(b){it.media['__chart_'+o.id]=b;tmpM.push('__chart_'+o.id);}}
     const D=it.deck;EXK=Math.min(1,5376/Math.max(D.W,D.H));EXK=Math.max(EXK,Math.min(1,96/Math.min(D.W,D.H))>1?1:EXK);if(EXK<1)toast('Слайд больше 142 см — в PPTX он будет пропорционально уменьшен (ограничение PowerPoint)',4500);const z=new JSZip();const ov=[];const mediaOut={};let mi=0;
     const mediaRef=(mid,rels)=>{if(!it.media[mid])return null;if(!mediaOut[mid]){const t=it.media[mid].type||'image/png';const ext={'image/jpeg':'jpeg','image/png':'png','image/gif':'gif','image/svg+xml':'svg','image/webp':'webp','image/bmp':'bmp'}[t]||'png';mediaOut[mid]=`image${++mi}.${ext}`;z.file('ppt/media/'+mediaOut[mid],it.media[mid]);}const id='rId'+(rels.length+2);rels.push(`<Relationship Id="${id}" Type="${RT}image" Target="../media/${mediaOut[mid]}"/>`);return id;};
     const fillX=(f,rels)=>{if(!f)return '<a:noFill/>';if(f.c)return `<a:solidFill>${clr(f.c)}</a:solidFill>`;if(f.g){return `<a:gradFill rotWithShape="1"><a:gsLst>${f.g.stops.map(([p,c])=>`<a:gs pos="${Math.round(Math.max(0,Math.min(100,p))*1000)}">${clr(c)}</a:gs>`).join('')}</a:gsLst>${f.g.rad?'<a:path path="circle"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path>':`<a:lin ang="${Math.round((((f.g.ang||0)%360)+360)%360*60000)}" scaled="0"/>`}</a:gradFill>`;}if(f.img){const r=mediaRef(f.img,rels);return r?`<a:blipFill rotWithShape="1"><a:blip r:embed="${r}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`:'<a:noFill/>';}return '<a:noFill/>';};
@@ -2113,9 +2134,9 @@ async function exportPptx(it){
     const PM='application/vnd.openxmlformats-officedocument.presentationml.';
     z.file('[Content_Types].xml',`${XH}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="bmp" ContentType="image/bmp"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="webp" ContentType="image/webp"/>${[...mexts].map(e=>`<Default Extension="${e}" ContentType="${MCT[e]||'application/octet-stream'}"/>`).join('')}<Override PartName="/ppt/presentation.xml" ContentType="${PM}presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="${PM}slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="${PM}slideLayout+xml"/><Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="${PM}notesMaster+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/ppt/presProps.xml" ContentType="${PM}presProps+xml"/><Override PartName="/ppt/viewProps.xml" ContentType="${PM}viewProps+xml"/><Override PartName="/ppt/tableStyles.xml" ContentType="${PM}tableStyles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${ov.join('')}</Types>`);
     const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});
-    S._lastPptx=blob;EXK=1;tmpM.forEach(k=>delete it.media[k]);
+    S._lastPptx=blob;EXK=1;tmpM.forEach(k=>delete it.media[k]);(it.rt.ffBak||[]).forEach(([o,v])=>o.src=v);it.rt.ffBak=null;
     await saveFile(it.name.replace(/\.(pptx|keyx|pdf)$/i,'')+'.pptx',blob,'pptx');
-  }catch(e){EXK=1;Object.keys(it.media||{}).filter(k=>k.startsWith('__')).forEach(k=>delete it.media[k]);console.error(e);toast('Не получилось сохранить PPTX: '+(e.message||e));}
+  }catch(e){EXK=1;Object.keys(it.media||{}).filter(k=>k.startsWith('__')).forEach(k=>delete it.media[k]);(it.rt.ffBak||[]).forEach(([o,v])=>o.src=v);it.rt.ffBak=null;console.error(e);toast('Не получилось сохранить PPTX: '+(e.message||e));}
 }
 $('#qSave').addEventListener('click',()=>{const it=curItem();if(!it)return;if(it.kind==='deck')exportPptx(it);else exportPdf(it);});
 
@@ -2131,29 +2152,11 @@ function updOutInfo(){const e=$('#sOutInfo');if(e)e.textContent=screensD?outSumm
 async function detectScreens(ask){
   if(!('getScreenDetails' in window)){if(ask)toast('Этот браузер не умеет определять экраны. Нужен Chrome или Edge; окно зрителей можно перетащить вручную.',5000);return null;}
   try{screensD=await window.getScreenDetails();
-    if(!screensD._bound){screensD._bound=1;screensD.addEventListener('screenschange',()=>{updOutInfo();if(!$('#outM').hidden)renderOutM();if(SH.on&&SH.mode==='presenter'&&screensD.screens.length>OUTS.length+1)showMsg('Подключён ещё один экран. <button id="msgAud">Открыть выходы</button>',true);});}
+    if(!screensD._bound){screensD._bound=1;screensD.addEventListener('screenschange',()=>{updOutInfo();if(typeof outOnScreens==='function')outOnScreens();if(!$('#outM').hidden)renderOutM();if(SH.on&&SH.mode==='presenter'&&screensD.screens.length>OUTS.length+1)showMsg('Подключён ещё один экран. <button id="msgAud">Открыть выходы</button>',true);});}
     updOutInfo();if(ask)toast(`Найдено экранов: ${screensD.screens.length}`,2000);return screensD;}
   catch(e){if(ask)toast('Нет доступа к экранам: разрешите «Управление окнами» в Chrome или перетащите окно зрителей вручную.',5000);return null;}
 }
-async function openOutM(){$('#outM').hidden=false;if(!screensD)await detectScreens(false);renderOutM();}
-function renderOutM(){
-  const B=$('#outBody');
-  if(!('getScreenDetails' in window)||!screensD){B.innerHTML=`<p>Браузер не дал список экранов. ${'getScreenDetails' in window?'Нажмите «Найти экраны» и разрешите Chrome «Управление окнами».':'Нужен Google Chrome или Microsoft Edge.'}</p><p style="color:var(--mut)">Без этого всё тоже работает: этот монитор — режим докладчика, а окно зрителей откроется отдельно; перетащите его на проектор и нажмите любую клавишу кликера.</p><button class="sm" id="oDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны</button>`;const b=$('#oDet');if(b)b.addEventListener('click',async()=>{await detectScreens(true);renderOutM();});return;}
-  const L=scrList();const maxW=Math.max(...L.map(x=>x.width));
-  const ROLE={aud:'Зрители',mir:'Докладчик',off:'Выкл'};
-  B.innerHTML=`<p style="margin:0 0 4px;color:var(--mut)">Для каждого экрана выберите, что на нём показывать. Экраны нарисованы так, как стоят у вас.</p>
-  <div class="scrs">${L.map((x,i)=>{const r=screenRole(x);const w=Math.max(120,Math.round(170*x.width/maxW));const h=Math.round(w*x.height/x.width);return `<div class="scr r-${r}"><div class="mon" style="width:${w}px;height:${Math.min(140,h)}px">${i+1}<small>${x.width}×${x.height}</small></div><div class="nm">${esc(scrName(x,i))}<small>${r==='main'?'этот монитор':x.isPrimary?'основной в системе':'внешний'}</small></div>${r==='main'?'<div class="lock">Докладчик · всегда</div>':`<div class="seg" data-k="${esc(scrKey(x))}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}">${ROLE[k]}</button>`).join('')}</div>`}</div>`;}).join('')}</div>
-  <div class="osum" id="oSum"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="sm" id="oIdent" style="border:1px solid var(--line);padding:6px 12px">Показать номера на экранах</button><button class="sm" id="oDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны заново</button>${SH.on?'<button class="sm" id="oApply" style="background:var(--red2);color:#fff;padding:6px 12px">Применить сейчас</button>':''}</div>`;
-  const n=r=>L.map((x,i)=>screenRole(x)===r?`«${esc(scrName(x,i))}»`:null).filter(Boolean);const a=n('aud'),m=n('mir');
-  $('#oSum').innerHTML=`<b>Этот монитор</b> — режим докладчика.<br>${a.length?`<b>${a.join(', ')}</b> — слайды для зрителей (главный выход).`:'<span style="color:#c43e1c">Ни один экран не выбран для зрителей — слайды увидят только в окне показа.</span>'}${m.length?`<br><b>${m.join(', ')}</b> — копия режима докладчика.`:''}`;
-  B.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{OPT.roles[g.dataset.k]=b.dataset.r;saveOpt();renderOutM();updOutInfo();})));
-  $('#oDet').addEventListener('click',async()=>{await detectScreens(true);renderOutM();});
-  $('#oIdent').addEventListener('click',()=>identScreens());
-  const ap=$('#oApply');if(ap)ap.addEventListener('click',()=>{closeAud();openOutputs();paintShow(false);$('#outM').hidden=true;});
-  if(NAT){B.insertAdjacentHTML('beforeend',ndiSection());ndiBind(B);}
-}
-$('#outX').addEventListener('click',()=>$('#outM').hidden=true);$('#outM').addEventListener('click',e=>{if(e.target.id==='outM')e.target.hidden=true;});
+
 function identScreens(){if(NAT&&NAT.identify){NAT.identify();return;}if(!screensD)return;let n=0;scrList().forEach((x,i)=>{const w=window.open('','pp_id_'+i,`popup=yes,left=${Math.round(x.availLeft+x.availWidth/2-160)},top=${Math.round(x.availTop+x.availHeight/2-120)},width=320,height=240`);if(!w)return;n++;w.document.write(`<title>Экран ${i+1}</title><body style="margin:0;display:grid;place-items:center;height:100vh;background:#c43e1c;color:#fff;font:700 160px Segoe UI,Arial,sans-serif">${i+1}</body>`);w.document.close();setTimeout(()=>{try{w.close();}catch(e){}},2500);});if(n<screensD.screens.length)toast('Браузер открыл не все окна с номерами — разрешите всплывающие окна для этой страницы',4000);}
 const FONTS_LINK='<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=PT+Sans:wght@400;700&family=Roboto:wght@400;700&family=Open+Sans:wght@400;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">';
 const AUD_HTML=`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Power Pont — экран зрителей</title>${FONTS_LINK}<style id="css"></style><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#st{position:absolute;inset:0}.blank{position:absolute;inset:0;display:none;z-index:5}.blank.black{display:block;background:#000}.blank.white{display:block;background:#fff}#hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;font:600 15px "Segoe UI",Arial,sans-serif;padding:10px 16px;border-radius:8px;z-index:9;transition:opacity .4s}</style></head><body><div class="stage" id="st"></div><div class="blank" id="bl"></div><div id="hint">Экран зрителей · нажмите любую клавишу кликера или дважды щёлкните — полный экран</div></body></html>`;
@@ -2208,18 +2211,18 @@ async function startShow(from,mode){
   syncBtns();paintShow(false);tick();bgStart();gClick(true);
 }
 function switchMode(m){if(m===SH.mode)return;if(m==='presenter'){$('#show').hidden=true;$('#pres').hidden=false;setTimeout(buildFilm,0);if(!openAud())showMsg('Окно зрителей не открылось — в просмотре Claude всплывающие окна запрещены.');}else{$('#pres').hidden=true;$('#show').hidden=false;closeAud();document.documentElement.requestFullscreen?.().catch(()=>{});}SH.mode=m;SH.w={};paintShow(false);}
-function endShow(){if(!SH.on)return;SH.on=false;bgStop();gClick(false);document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});closeAud();SH.w={};SH.ink={};refresh('all');}
+function endShow(){if(!SH.on)return;SH.on=false;bgStop();gClick(false);ffKill();document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!OUTL)closeScreens();setTimeout(()=>{prevKey='';refreshOuts();},80);SH.w={};SH.ink={};refresh('all');}
 function showMsg(t,html){const m=$('#pMsg');if(html)m.innerHTML=t;else m.textContent=t;m.classList.add('on');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('on'),10000);const b=m.querySelector('#msgAud');if(b)b.addEventListener('click',()=>{m.classList.remove('on');openOutputs();paintShow(false);});}
 function curPage(){const c=SH.seq[SH.pos];return c?[S.items[c[0]],c[1],c[0]]:[null,0,-1];}
 async function paintShow(anim=true){
   if(!SH.on)return;const [it,pi,ii]=curPage();if(it)syncFileTimer(ii);
   const tr=anim&&it?pagesOf(it)[pi].tr:null;
-  SH.mm={};SH.sl={};SH.trDelay=tr&&tr.t&&tr.t!=='none'?(tr.d||1)*1000:0;const aIdx=audOuts().findIndex(o=>!o.ndi);const sKey=SH.mode==='single'?'single':(aIdx>=0?'aud'+aIdx:'cur');
+  ffKill();SH.mm={};SH.sl={};SH.trDelay=tr&&tr.t&&tr.t!=='none'?(tr.d||1)*1000:0;const aIdx=audOuts().findIndex(o=>!o.ndi);const sKey=SH.mode==='single'?'single':(aIdx>=0?'aud'+aIdx:'cur');
   const sl0=it&&it.kind==='deck'?pagesOf(it)[pi]:null;const entry=SH.entry;SH.entry=false;const C0=sl0&&compileAnims(sl0);const stR=entry?-1:SH.step;
   const targets=SH.mode==='single'?[['single',$('#sStage')]]:[['cur',$('#pCur')]].concat(audOuts().map((o,i)=>['aud'+i,o.stage]));
   for(const [k,box] of targets){
     if(!it){SH.w[k]=null;box.innerHTML=k.startsWith('aud')?'':'<div class="endscr">Конец показа слайдов. Щёлкните или нажмите Esc для выхода.</div>';continue;}
-    mountPage(box,it,pi,{layers:['annots','ink'],dot:true,tr:k==='cur'?null:tr,live:true,sound:k===sKey,anim:C0?stR:undefined}).then(w=>{if(!w)return;SH.w[k]=w;if(k==='cur'||k==='single')w.classList.toggle('draw',SH.pen);updLaser();liveMedia(w,k===sKey);if(entry&&C0){const sl=w.querySelector('.sl');setTimeout(()=>playGroup(sl,sl0,0,it.deck.W,it.deck.H),k==='cur'?0:SH.trDelay);}updMediaUI();});
+    mountPage(box,it,pi,{layers:['annots','ink'],dot:true,tr:k==='cur'?null:tr,live:true,sound:k===sKey,anim:C0?stR:undefined,fit:k.startsWith('aud')?outFitFor(audOuts()[+k.slice(3)]):undefined}).then(w=>{if(!w)return;SH.w[k]=w;if(k==='cur'||k==='single')w.classList.toggle('draw',SH.pen);updLaser();liveMedia(w,k===sKey);if(entry&&C0){const sl=w.querySelector('.sl');setTimeout(()=>playGroup(sl,sl0,0,it.deck.W,it.deck.H),k==='cur'?0:SH.trDelay);}updMediaUI();});
   }
   if(entry&&C0)scheduleMedia(it,pi,sl0,0,SH.trDelay);if(entry)SH.step=0;updMediaUI();
   clearTimeout(SH.advT);if(it&&!SH.gap){const pg2=pagesOf(it)[pi];if(pg2.adv>0)SH.advT=setTimeout(()=>{if(SH.on)next('key');},pg2.adv*1000+(tr?(tr.d||1)*1000:0));}
@@ -2355,7 +2358,8 @@ function showGrid(){const g=$('#grid');g.hidden=false;g.innerHTML='';let last=-1
 
 /* ================= клавиатура ================= */
 function onKey(e){
-  const k=e.key,c=e.code||'';const t=e.target;const typing=t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]');
+  const k=e.key,c=e.code||'';
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&c==='KeyD'){e.preventDefault();outOffScreens();return;}const t=e.target;const typing=t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]');
   if(SH.on){
     if(t&&t.closest&&t.closest('#pNotes[contenteditable=true]'))return;
     if(!$('#grid').hidden){if(k==='Escape'||c==='KeyG'){$('#grid').hidden=true;e.preventDefault();}return;}
@@ -2382,7 +2386,7 @@ function onKey(e){
   if(!$('#keysM').hidden){if(k==='Escape')$('#keysM').hidden=true;return;}
   if(!$('#sizeM').hidden){if(k==='Escape')$('#sizeM').hidden=true;if(k==='Enter')$('#szOk').click();return;}
   if(!$('#cdM').hidden){if(k==='Escape')$('#cdM').hidden=true;return;}
-  if(!$('#outM').hidden){if(k==='Escape')$('#outM').hidden=true;return;}
+  if(!$('#outM').hidden&&k==='Escape'){$('#outM').hidden=true;return;}
   if(!$('#bs').hidden){if(k==='Escape')closeBS();return;}
   if(k==='Escape'&&!pop.hidden){closePop();return;}
   if(k==='F5'){e.preventDefault();startShow(e.shiftKey?'cur':'begin',e.altKey?'presenter':'single');return;}
@@ -2428,7 +2432,7 @@ $('#thp').addEventListener('focus',()=>S.focus='thumbs');
 $('#qUndo').addEventListener('click',undo);$('#qRedo').addEventListener('click',redo);
 
 /* ================= открытие файлов ================= */
-const fin=document.createElement('input');fin.type='file';fin.id='fin';fin.multiple=true;fin.accept='.pptx,.keyx,.pdf,.ppt,.pont,video/*,audio/*,image/*'+(window.PP_NATIVE&&window.PP_NATIVE.keynote?',.key':'');fin.hidden=true;document.body.append(fin);
+const fin=document.createElement('input');fin.type='file';fin.id='fin';fin.multiple=true;fin.accept='.pptx,.keyx,.pdf,.ppt,.pont,video/*,audio/*,image/*,.mov,.avi,.mxf,.mkv,.mpg,.mpeg,.ts,.m2ts,.wmv,.flv'+(window.PP_NATIVE&&window.PP_NATIVE.keynote?',.key':'');fin.hidden=true;document.body.append(fin);
 fin.addEventListener('change',e=>{closeBS();addFiles([...e.target.files]);e.target.value='';});
 async function addFiles(files){
   let first=null;
@@ -2465,7 +2469,7 @@ window.addEventListener('beforeunload',()=>closeAud());
 
 /* ================= МЕДИА · АНИМАЦИИ · ДИАГРАММЫ · КАМЕРА · САЙТЫ · ЗАСТАВКА · ПРОВЕРКА ================= */
 Object.assign(MIME,{mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',ogv:'video/ogg',mkv:'video/x-matroska',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',oga:'audio/ogg',ogg:'audio/ogg',flac:'audio/flac'});
-const VEXT=/\.(mp4|m4v|mov|webm|ogv|mkv)$/i,AEXT=/\.(mp3|wav|m4a|aac|ogg|oga|flac)$/i,IEXT=/\.(png|jpe?g|gif|webp|bmp|svg)$/i;
+const VEXT=/\.(mp4|m4v|mov|webm|ogv|mkv|avi|mxf|mpg|mpeg|m2v|ts|m2ts|mts|wmv|flv|3gp|dv|vob)$/i,AEXT=/\.(mp3|wav|m4a|aac|ogg|oga|flac)$/i,IEXT=/\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 const isMediaFile=f=>/^(video|audio|image)\//.test(f.type||'')||VEXT.test(f.name)||AEXT.test(f.name)||IEXT.test(f.name);
 const kindOfFile=f=>(/^video\//.test(f.type||'')||VEXT.test(f.name))?'video':(/^audio\//.test(f.type||'')||AEXT.test(f.name))?'audio':'image';
 const fmtT=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${ss}`:`${m}:${ss}`;};
@@ -2674,9 +2678,10 @@ function renderExtra(o,it,doc,opt,el,bg){
   const U=m=>m?(opt.urls?opt.urls[m]:urlFor(it,m)):null;
   if(o.t==='video'){const u=U(o.src),pu=U(o.poster);const fit=o.fit||'fill';el.style.overflow='hidden';
     if(o.geo==='ellipse')el.style.borderRadius='50%';else if(o.geo==='roundRect')el.style.borderRadius=Math.min(o.w,o.h)*.12+'px';
-    if(opt.live&&u){const v=doc.createElement('video');v.src=u;v.playsInline=true;v.preload='auto';if(pu)v.poster=pu;v.muted=!opt.sound;v.loop=!!o.loop;v.dataset.mid=o.id;v.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};background:#000`;bg.append(v);}
+    if(opt.live&&o.ff&&FFN.ok){if(pu){const im=doc.createElement('img');im.src=pu;im.alt='';im.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:${fit}`;bg.append(im);}const c=doc.createElement('canvas');c.dataset.ff=o.id;c.style.cssText='position:absolute;inset:0;width:100%;height:100%';bg.append(c);}
+    else if(opt.live&&u){const v=doc.createElement('video');v.src=u;v.playsInline=true;v.preload='auto';if(pu)v.poster=pu;v.muted=!opt.sound;v.loop=!!o.loop;v.dataset.mid=o.id;v.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};background:#000`;bg.append(v);}
     else{if(pu){const im=doc.createElement('img');im.src=pu;im.alt='';im.draggable=false;im.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:${fit}`;bg.append(im);}else bg.style.background='#000';
-      if(!opt.live)badge(doc,bg,o.miss?'Видео не встроено в файл':'▶',o);}
+      if(!opt.live)badge(doc,bg,o.miss?'Видео не встроено в файл':o.ff?'▶ '+((o.finfo&&o.finfo.vcodecLong)||'видео'):'▶',o);}
     return el;}
   if(o.t==='audio'){const u=U(o.src),pu=U(o.poster);
     if(!(opt.live&&o.hide)){if(pu){const im=doc.createElement('img');im.src=pu;im.alt='';im.draggable=false;im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain';bg.append(im);}else bg.innerHTML=SPK;}
@@ -2700,6 +2705,7 @@ function renderExtra(o,it,doc,opt,el,bg){
 function safePlay(m,master){if(!m)return;const p=m.play();if(p&&p.catch)p.catch(()=>{if(master&&!m.muted){m.muted=true;m.play().catch(()=>{});SH.sndBlocked=true;showMsg('Браузер не разрешил включить звук сам. Нажмите ▶ на панели видео под слайдом — звук включится.');updMediaUI();}});}
 function liveMedia(w,master){
   if(!w||w._it.kind!=='deck')return;const it=w._it,pi=w._pi;const s=pagesOf(it)[pi];if(!s)return;
+  if(FFN.ok)ffLive(w,master,it,pi,s);
   w.querySelectorAll('video[data-mid],audio[data-mid]').forEach(m=>{
     const o=s.objs.find(x=>x.id===m.dataset.mid);if(!o)return;const key=it.id+':'+pi+':'+o.id;
     m.volume=o.vol??1;const ts=o.ts||0;
@@ -2720,7 +2726,7 @@ function liveMedia(w,master){
 function mediaEnded(o){if(o.end==='next'&&SH.on)setTimeout(()=>next('key'),200);}
 function syncSlaves(){if(!SH.on||!SH.mm)return;for(const k in SH.sl){const m=SH.mm[k];if(!m)continue;for(const s of SH.sl[k]){if(!s.isConnected){SH.sl[k].delete(s);continue;}if(Math.abs((s.currentTime||0)-(m.currentTime||0))>.3){try{s.currentTime=m.currentTime;}catch(_){}}if(m.paused&&!s.paused)s.pause();else if(!m.paused&&s.paused)s.play().catch(()=>{});}}}
 setInterval(syncSlaves,400);
-function curMaster(){if(!SH.mm)return null;const k=Object.keys(SH.mm).find(k=>SH.mm[k].isConnected);return k?{k,m:SH.mm[k]}:null;}
+function curMaster(){if(!SH.mm)return null;const k=Object.keys(SH.mm).find(k=>{const m=SH.mm[k];return m&&(m._cv?m._cv.isConnected&&!m._dead:m.isConnected);});return k?{k,m:SH.mm[k]}:null;}
 function mediaToggle(){const c=curMaster();if(!c){toast('На этом слайде нет видео или звука',1500);return;}const m=c.m;if(m.paused||m.muted&&SH.sndBlocked){if(SH.sndBlocked){m.muted=false;SH.sndBlocked=false;}safePlay(m,true);}else m.pause();updMediaUI();}
 function updMediaUI(){
   const bar=$('#pMedia');if(!bar)return;const c=SH.on&&SH.mode==='presenter'?curMaster():null;bar.hidden=!c;
@@ -2824,6 +2830,7 @@ function probeAudio(blob){return new Promise(res=>{const a=document.createElemen
 const titleText=(t,sz,c)=>({anchor:'ctr',pad:[0,0,0,0],paras:[{al:'c',runs:[{t,sz,b:1,c,f:'Montserrat'}]}]});
 async function mediaItem(f){
   const k=kindOfFile(f);const ext=((f.name.split('.').pop())||'').toLowerCase();const name=f.name.replace(/\.[^.]+$/,'');
+  if(k==='video'){const fi=await ffInfoFor(f);if(fi)return ffItem(fi,name);}
   const blob=f.type?f:new Blob([f],{type:MIME[ext]||''});const mid=uid()+'.'+ext;const media={[mid]:blob};
   let W=1920,H=1080,objs=[],src,bg={c:'#000000'};
   if(k==='video'){const pr=await probeVideo(blob);if(pr.err)throw new Error('этот браузер не умеет воспроизводить такое видео (кодек). Подойдёт MP4 (H.264) или WebM');
@@ -2856,6 +2863,7 @@ function rebuildShow(){
 /* ---------- вставка на слайд: видео, звук, камера, диаграмма, сайт ---------- */
 async function insertMedia(file){
   const it=curItem();if(!it||it.kind!=='deck')return;const k=kindOfFile(file);if(k==='image')return insertImage(file);
+  if(k==='video'){const fi=await ffInfoFor(file);if(fi){const D=it.deck;let w=fi.width||1280,h=fi.height||720;const sc=Math.min(D.W*.7/w,D.H*.7/h);w=Math.round(w*sc);h=Math.round(h*sc);it.media=it.media||{};const o=ffVideoObj(fi,centerRect(w,h));ffPoster(fi,it.media,o);newObj(o);toast(`${fi.vcodecLong}: играет встроенный движок`,2500);return;}}
   const ext=((file.name.split('.').pop())||'').toLowerCase();const mid=uid()+'.'+ext;it.media=it.media||{};it.media[mid]=file;const D=it.deck;
   if(k==='video'){toast('Читаю видео…',15000);const pr=await probeVideo(file);if(pr.err){delete it.media[mid];toast('Браузер не умеет воспроизводить это видео. Подойдёт MP4 (H.264) или WebM',5000);return;}toast('Видео вставлено',1200);
     let poster=null;if(pr.poster){poster=uid()+'.jpg';it.media[poster]=pr.poster;}let w=pr.w||1280,h=pr.h||720;const s=Math.min(D.W*.7/w,D.H*.7/h);w=Math.round(w*s);h=Math.round(h*s);
@@ -2915,7 +2923,7 @@ function updMediaTab(deck,sel){
     h+=G('Просмотр',big('mPrev',IC.play,'Воспроизвести'));
     h+=G('Параметры',`<div class="col"><label class="lab"><input type="checkbox" id="mAuto"${o.auto?' checked':''}> Запускать автоматически</label><label class="lab"><input type="checkbox" id="mLoop"${o.loop?' checked':''}> Повторять до остановки</label>${o.t==='audio'?`<label class="lab"><input type="checkbox" id="mHide"${o.hide?' checked':''}> Скрыть значок при показе</label>`:`<label class="lab">Вписать <select id="mFit"><option value="fill">Растянуть</option><option value="contain">Вписать</option><option value="cover">Заполнить</option></select></label>`}</div>
       <div class="col"><label class="lab">По окончании <select id="mEnd"><option value="stay">Остаться</option><option value="next">Следующий слайд</option></select></label><label class="lab">Громкость <input type="range" id="mVol" min="0" max="100" value="${Math.round((o.vol??1)*100)}" style="width:100px"></label></div>`);
-    h+=G('Обрезка',`<div class="col"><label class="lab">Начать с <input type="number" id="mTs" min="0" step="0.5" value="${o.ts||0}" style="width:70px"> с</label><label class="lab">Отрезать в конце <input type="number" id="mTc" min="0" step="0.5" value="${o.tcut||0}" style="width:70px"> с</label>${o.dur?`<span class="lab">Длительность ${fmtT(o.dur)}</span>`:''}</div>`);
+    h+=G('Обрезка',`<div class="col"><label class="lab">Начать с <input type="number" id="mTs" min="0" step="0.5" value="${o.ts||0}" style="width:70px"> с</label><label class="lab">Отрезать в конце <input type="number" id="mTc" min="0" step="0.5" value="${o.tcut||0}" style="width:70px"> с</label>${o.dur?`<span class="lab">Длительность ${fmtT(o.dur)}</span>`:''}${o.ff&&o.finfo?`<span class="lab">Кодек ${esc(o.finfo.vcodecLong)} · встроенный движок</span>`:''}</div>`);
     if(o.t==='video')h+=G('Форма',`<div class="col"><label class="lab"><select id="mGeo"><option value="rect">Прямоугольник</option><option value="roundRect">Скруглённый</option><option value="ellipse">Круг / овал</option></select></label></div>`);
   }else if(o.t==='camera'){
     h+=G('Источник',`<div class="col"><select id="cDev" style="width:240px"><option value="">Камера по умолчанию</option></select><button class="sm" id="cAsk">Обновить список камер</button></div>`);
@@ -3094,6 +3102,7 @@ async function preflight(){
         let imgs=0,badImg=0;for(const o of objs){const mids=[o.t==='image'?o.src:null,o.fill&&o.fill.img].filter(Boolean);for(const mid of mids){imgs++;const b=it.media&&it.media[mid];if(!b){badImg++;continue;}try{const bm=await createImageBitmap(b);bm.close&&bm.close();}catch(e){if(!/svg/.test(b.type))badImg++;}}}
         if(badImg)line(ul,'e',`${badImg} из ${imgs} картинок не читаются`);else if(imgs)line(ul,'ok',`Картинки: ${imgs}, все в порядке`);
         for(const o of objs.filter(isMediaObj)){const nm=o.t==='video'?'Видео':'Звук';const b=o.src&&it.media&&it.media[o.src];
+          if(o.ff){if(!NAT||!NAT.ff){line(ul,'w',`${nm} ${esc((o.finfo&&o.finfo.vcodecLong)||'')}: играет только в настольной версии Power Pont`);continue;}const ok=await NAT.exists(o.fpath);if(!ok){line(ul,'e',`${nm}: файл не найден — ${esc(o.fpath)}`);continue;}let fi=null;try{fi=await NAT.ff.probe(o.fpath);}catch(e){}fi?line(ul,'ok',`${nm} ${esc(fi.vcodecLong)}: ${fmtT(fi.duration)} · ${fi.width}×${fi.height} · играет встроенный движок${o.auto?' · запуск автоматически':''}`):line(ul,'e',`${nm}: ffmpeg не смог прочитать файл`);continue;}
           if(!b){line(ul,'e',`${nm}: файл не встроен в презентацию (была ссылка на внешний файл). Вставьте его заново.`);continue;}
           const r=await probeEl(b,o.t==='video');const mb=b.size/1048576;
           if(!r.ok)line(ul,'e',`${nm} (${mb.toFixed(0)} МБ, ${esc(b.type||'?')}): браузер не может его воспроизвести. Перекодируйте в MP4 (H.264 + AAC).`);
@@ -3118,7 +3127,9 @@ $('#iVideo').addEventListener('click',()=>{const i=$('#mediaIn');i.accept='video
 $('#mediaIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)insertMedia(f);});
 $('#sSplash').addEventListener('click',openSplash);$('#sCheck').addEventListener('click',preflight);$('#bCheck').addEventListener('click',preflight);$('#bAddWeb').addEventListener('click',addWebItem);
 $('#pAdd').addEventListener('click',()=>$('#fin').click());
-$('#bPlSave').addEventListener('click',()=>savePlaylist());$('#bPlOpen').addEventListener('click',()=>$('#fin').click());
+$('#bPlSave').addEventListener('click',()=>savePlaylist());
+$('#outBtn').addEventListener('click',e=>{e.stopPropagation();if($('#outM').hidden)openOutM();else $('#outM').hidden=true;});
+$('#verBtn').addEventListener('click',()=>{if(NAT)checkUpdate(true);else toast('Обновления — в настольной версии Power Pont',3000);});setTimeout(verUi,0);$('#bPlOpen').addEventListener('click',()=>$('#fin').click());
 $('#pmPlay').addEventListener('click',mediaToggle);
 $('#pmRst').addEventListener('click',()=>{const c=curMaster();if(!c)return;const [it,pi]=curPage();const o=it&&pagesOf(it)[pi].objs.find(q=>c.k.endsWith(':'+q.id));c.m.currentTime=(o&&o.ts)||0;safePlay(c.m,true);});
 $('#pmBar').addEventListener('click',e=>{const c=curMaster();if(!c||!c.m.duration)return;const r=e.currentTarget.getBoundingClientRect();c.m.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*c.m.duration;});
@@ -3148,7 +3159,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.0.0';
+const PP_VERSION='1.1.0';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -3163,6 +3174,7 @@ async function savePlaylist(asBlob){
       const e={id:it.id,name:it.name,kind:it.kind,src:it.src,timer:it.timer||null};
       if(it.kind==='pdf'){e.pages=it.pages;z.file(`items/${it.id}/doc.pdf`,it.bytes,{compression:'STORE'});}
       else{e.deck=it.deck;e.media={};for(const k in (it.media||{})){if(k.startsWith('__'))continue;const b=it.media[k];if(!b)continue;const fn='m'+(n++)+'_'+safeFn(k);e.media[k]={f:fn,type:b.type||''};z.file(`items/${it.id}/${fn}`,b,{compression:/^(video|audio|image\/(png|jpeg|gif|webp))/.test(b.type||'')?'STORE':'DEFLATE'});}}
+      if(NAT&&it.deck)for(const s0 of it.deck.slides)for(const o of s0.objs)if(o.ff&&o.fpath){try{const r=await NAT.readFile(o.fpath);const fn='f'+(n++)+'_'+safeFn(r.name);e.ffiles=e.ffiles||{};e.ffiles[o.id]={f:fn,name:r.name};z.file(`items/${it.id}/${fn}`,r.data,{compression:'STORE'});}catch(err){console.warn(err);}}
       man.items.push(e);
     }
     if(SP.blob){man.splash={f:'splash/'+safeFn(SP.blob.name||('splash.'+((SP.blob.type||'').split('/')[1]||'bin'))),type:SP.blob.type||''};z.file(man.splash.f,SP.blob,{compression:'STORE'});}
@@ -3189,6 +3201,7 @@ async function openPlaylist(buf,mode0){
       const it={id:uid(),name:e.name,kind:e.kind,src:e.src,timer:e.timer||null,rt:{}};
       if(e.kind==='pdf'){const f=z.file(`items/${e.id}/doc.pdf`);if(!f)throw new Error('нет PDF');it.bytes=await f.async('arraybuffer');it.pages=e.pages||[];await loadPdf(it);}
       else{it.deck=e.deck;it.media={};for(const k in (e.media||{})){const m=e.media[k];const f=z.file(`items/${e.id}/${m.f}`);if(f)it.media[k]=new Blob([await f.async('arraybuffer')],{type:m.type||''});}}
+      if(e.ffiles&&NAT&&NAT.cacheWrite)for(const oid in e.ffiles){const m=e.ffiles[oid];const f=z.file(`items/${e.id}/${m.f}`);if(!f)continue;const fp=await NAT.cacheWrite(m.name,await f.async('arraybuffer'));for(const s0 of it.deck.slides)for(const o of s0.objs)if(o.id===oid){o.fpath=fp;if(o.finfo)o.finfo.path=fp;}}
       items.push(it);toast(`Открываю плейлист… ${items.length} из ${man.items.length}`,300000);
     }catch(err){console.warn(err);bad++;}
   }
@@ -3210,7 +3223,7 @@ function ndiOpen(){
   if(o)OUTS.push(o);
 }
 function ndiStatus(){const el=$('#ndiSt');if(!el||!NAT||!NAT.ndi)return;NAT.ndi.stats().then(st=>{if(!st||!st.on){el.textContent=OPT.ndi.on?'Включится при запуске показа':'Выключен';el.className='ndist';return;}el.textContent=`В эфире: «${st.name}» · ${st.w}×${st.h} · кадров ${st.frames}${st.conn>=0?` · получателей ${st.conn}`:''}${st.err?' · ошибка: '+st.err:''}`;el.className='ndist on';}).catch(()=>{});}
-setInterval(()=>{if(!$('#outM').hidden)ndiStatus();},1000);
+
 function ndiSection(){
   if(!NAT)return '';
   if(!NAT.ndi)return `<div class="ndib"><b>Выход NDI</b><p class="mhint">Модуль NDI в этой сборке не загрузился${NAT.ndiErr?': '+esc(NAT.ndiErr):''}.</p></div>`;
@@ -3239,11 +3252,12 @@ async function openKeynote(f){
   const p=await parsePptx(r.data);return {id:uid(),name,kind:'deck',src:'pptx',deck:p.deck,media:p.media,rt:{}};
 }
 /* горячая папка: новые файлы в папке сами встают в плейлист */
-async function hotFile(p){try{const r=await NAT.readFile(p);const f=new File([r.data],r.name,{type:r.type||''});toast(`Из горячей папки: «${r.name}»`,2500);await addFiles([f]);}catch(e){toast('Не удалось взять файл из папки: '+(e.message||e),5000);}}
+async function hotFile(p){try{const f=await fileFromPath(p);toast(`Из горячей папки: «${f.name}»`,2500);await addFiles([f]);}catch(e){toast('Не удалось взять файл из папки: '+(e.message||e),5000);}}
 if(NAT&&NAT.onHotFile)NAT.onHotFile(hotFile);
-if(NAT&&NAT.onOpenFiles)NAT.onOpenFiles(async ps=>{for(const p of ps){try{const r=await NAT.readFile(p);await addFiles([new File([r.data],r.name,{type:r.type||''})]);}catch(e){toast('Не удалось открыть файл: '+(e.message||e),5000);}}});
+if(NAT&&NAT.onOpenFiles)NAT.onOpenFiles(async ps=>{for(const p of ps){try{await addFiles([await fileFromPath(p)]);}catch(e){toast('Не удалось открыть файл: '+(e.message||e),5000);}}});
 if(NAT&&NAT.selftest)window.__ppSelf={ver:PP_VERSION,pos:()=>SH.pos,items:()=>S.items.length,
   async playlistRoundtrip(){try{const n=S.items.length;const b=await savePlaylist(true);const ok=await openPlaylist(await b.arrayBuffer(),'append');return {ok:!!ok&&S.items.length>=n,size:b.size,items:S.items.length};}catch(e){return {ok:false,err:String(e&&e.message||e)};}},
+  async ffTest(path){try{if(!FFN.ok)return {ok:false,err:'нет ffmpeg'};for(let i=0;i<50&&!window.FFPlayer;i++)await new Promise(r=>setTimeout(r,100));const f=await fileFromPath(path);const it=await mediaItem(f);if(!it||!it.deck)return {ok:false,err:'не импортировано'};const o=it.deck.slides[0].objs[0];if(!o.ff)return {ok:false,err:'не через ffmpeg',codec:null};S.items.push(it);S.sel=it.id;S.si=0;renderList();await startShow('cur','single');await new Promise(r=>setTimeout(r,3500));const m=(SH.ffAll||[])[0];const res={ok:!!m&&m.framesDrawn>5,codec:o.finfo.vcodec,long:o.finfo.vcodecLong,frames:m?m.framesDrawn:0,t:m?+m.currentTime.toFixed(2):0};endShow();await new Promise(r=>setTimeout(r,500));S.items=S.items.filter(x=>x!==it);S.sel=S.items[0]&&S.items[0].id;renderList();return res;}catch(e){try{endShow();}catch(_){}return {ok:false,err:String(e&&e.message||e)};}},
   start(nd){OPT.ndi.on=!!nd;OPT.gClick=true;S.sel=S.items[0].id;S.si=0;startShow('begin','presenter');},stop(){endShow();}};
 function hotApply(){if(NAT&&NAT.watch)NAT.watch(OPT.hot.on&&OPT.hot.dir?OPT.hot.dir:null);}
 setTimeout(hotApply,1500);
@@ -3269,6 +3283,7 @@ async function checkUpdate(loud){
     const r=await fetch('https://api.github.com/repos/slavahoh1976-ops/power-pont/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('нет ответа ('+r.status+')');
     const rel=await r.json();const v=String(rel.tag_name||'').replace(/^v/,'');
     if(!v||cmpVer(v,PP_VERSION)<=0){if(loud)toast(`У вас последняя версия — ${PP_VERSION}`,3000);return;}
+    UPD={v};verUi();if(!loud){toast(`Доступна новая версия Power Pont ${v} — нажмите на номер версии вверху`,7000);return;}
     const kind=await NAT.updateKind();const A=rel.assets||[];
     const pick={setup:/Setup.*\.exe$/i,portable:/Portable.*\.exe$/i,'mac-arm64':/Mac-AppleSilicon.*\.zip$/i,'mac-x64':/Mac-Intel.*\.zip$/i}[kind];
     const as=pick&&A.find(a=>pick.test(a.name));
@@ -3280,6 +3295,202 @@ async function checkUpdate(loud){
   }catch(e){if(loud)toast('Не удалось проверить обновления: '+(e.message||e),5000);}
 }
 if(NAT){setTimeout(()=>checkUpdate(false),8000);$('#sbVer').textContent='Power Pont '+PP_VERSION;$('#sbVer').addEventListener('click',()=>checkUpdate(true));}
+
+/* ================= ВСЕ КОДЕКИ (настольная версия): видео через встроенный ffmpeg, как в VLP ================= */
+const FFN={ok:!!(NAT&&NAT.ff)};
+if(FFN.ok){window.TEXDEC_WORKER='ff/texdec-worker.js';['ff/texdec.js','ff/ffplayer.js'].forEach(src=>{const sc=document.createElement('script');sc.src=src;sc.async=false;document.head.append(sc);});}
+const NATIVE_V={h264:/^yuvj?420p$/,vp8:/./,vp9:/^yuva?420p$/,av1:/^yuv420p$/};
+const canNativeV=i=>{const re=NATIVE_V[i.vcodec];return !!re&&re.test(i.pix||'yuv420p')&&/\.(mp4|m4v|mov|webm|mkv)$/i.test(i.path||'');};
+const pickInfo=i=>({path:i.path,name:i.name,duration:i.duration,fps:i.fps,width:i.width,height:i.height,vcodec:i.vcodec,vcodecLong:i.vcodecLong,tag:i.tag,pix:i.pix,alpha:!!i.alpha,ycgco:!!i.ycgco,rotation:i.rotation||0,hasAudio:!!i.hasAudio,dxv:i.dxv||''});
+/* видео, которое обычный движок не играет (HAP, DXV, ProRes, HEVC, MPEG-2, DNxHD, AVI, MXF…) → сведения от ffmpeg; иначе null */
+async function ffInfoFor(f){
+  if(!FFN.ok)return null;if(f&&f._ppInfo)return f._ppInfo;const p=NAT.pathOf(f);if(!p)return null;
+  let info=null;try{info=await NAT.ff.probe(p);}catch(e){return null;}
+  if(!info||!info.vcodec||canNativeV(info))return null;return info;
+}
+function ffVideoObj(info,box){return {id:uid(),t:'video',...box,src:null,poster:null,ff:1,fpath:info.path,finfo:pickInfo(info),auto:1,end:'stay',dur:info.duration||0};}
+function ffPoster(info,media,o){if(info.thumb){const pm=uid()+'.jpg';media[pm]=new Blob([info.thumb],{type:'image/jpeg'});o.poster=pm;}}
+function ffItem(info,name){
+  let W=info.width||1920,H=info.height||1080;if(Math.abs((info.rotation||0)%180)===90)[W,H]=[H,W];const sc=Math.min(1,3840/Math.max(W,H));W=Math.max(16,Math.round(W*sc));H=Math.max(16,Math.round(H*sc));
+  const media={};const o=ffVideoObj(info,{x:0,y:0,w:W,h:H});ffPoster(info,media,o);
+  return {id:uid(),name,kind:'deck',src:'video',deck:{W,H,theme:{...clone(THEMES[0]),bg:'#000000'},slides:[{id:uid(),bg:{c:'#000000'},objs:[o],notes:'',skip:false,tr:{t:'fade',d:.5}}]},media,rt:{}};
+}
+/* файл по пути (горячая папка, двойной щелчок): большие ролики для ffmpeg не читаем в память */
+async function fileFromPath(p){
+  if(FFN.ok&&VEXT.test(p)){try{const info=await NAT.ff.probe(p);if(info&&info.vcodec&&!canNativeV(info)){const f=new File([],p.split(/[\\/]/).pop(),{type:'video/quicktime'});Object.defineProperty(f,'_ppPath',{value:p});Object.defineProperty(f,'_ppInfo',{value:info});return f;}}catch(e){}}
+  const r=await NAT.readFile(p);const f=new File([r.data],r.name,{type:r.type||''});Object.defineProperty(f,'_ppPath',{value:p});return f;
+}
+/* живые плееры ffmpeg в показе: один ведущий (со звуком) декодирует, остальные окна копируют его кадр */
+function ffKill(){(SH.ffAll||[]).forEach(p=>{p._dead=1;try{p.destroy();}catch(e){}});SH.ffAll=[];SH.ffSl={};}
+function ffLive(w,master,it,pi,s){
+  w.querySelectorAll('canvas[data-ff]').forEach(cv=>{
+    const o=s.objs.find(x=>x.id===cv.dataset.ff);if(!o)return;const key=it.id+':'+pi+':'+o.id;
+    if(!master){(SH.ffSl[key]=SH.ffSl[key]||[]).push(cv);return;}
+    if(!window.FFPlayer){setTimeout(()=>{if(cv.isConnected&&SH.on)ffLive(w,master,it,pi,s);},300);return;}
+    const p=new FFPlayer(cv,{server:NAT.ff.server,audio:'play'});p.fit=o.fit==='cover'?'cover':'contain';p._cv=cv;p._o=o;
+    p.load(Object.assign({},o.finfo,{path:o.fpath}));p.volume=o.vol??1;SH.ffAll.push(p);SH.mm[key]=p;
+    const ts=o.ts||0,st=SH.ms[key];
+    if(st&&st.t!=null){p.currentTime=st.t;if(st.play)p.play();}
+    else if(st&&st.play){if(ts)p.currentTime=ts;p.play();}
+    else if(o.auto){SH.ms[key]={t:ts,play:true};if(ts)p.currentTime=ts;setTimeout(()=>{if(!p._dead&&(SH.ms[key]||{}).play)p.play();},SH.trDelay||0);}
+    else if(ts)p.currentTime=ts;
+    p.addEventListener('play',()=>{if(p._dead)return;(SH.ms[key]||(SH.ms[key]={})).play=true;updMediaUI();});
+    p.addEventListener('pause',()=>{if(p._dead)return;(SH.ms[key]||(SH.ms[key]={})).play=false;updMediaUI();});
+    p.addEventListener('ended',()=>{if(p._dead)return;if(o.loop){p.currentTime=ts;p.play();return;}(SH.ms[key]||(SH.ms[key]={})).play=false;mediaEnded(o);updMediaUI();});
+    p.addEventListener('error',e=>{if(!p._dead)showMsg('Видео не играет: '+esc(e.message||'ошибка ffmpeg'));});
+  });
+}
+let ffUiT=0;
+(function ffTick(){
+  requestAnimationFrame(ffTick);
+  if(!SH.on||!SH.mm)return;
+  for(const k in SH.mm){const m=SH.mm[k];if(!m||!m._cv||m._dead)continue;
+    const r=SH.ms[k]||(SH.ms[k]={});r.t=m.currentTime;
+    const o=m._o;if(o&&o.tcut&&m.duration&&!m.paused&&m.currentTime>=m.duration-o.tcut){if(o.loop){m.currentTime=o.ts||0;}else{m.pause();mediaEnded(o);}}
+    const sl=SH.ffSl&&SH.ffSl[k];if(sl&&sl.length){for(let i=sl.length-1;i>=0;i--){const c=sl[i];if(!c.isConnected){sl.splice(i,1);continue;}const dpr=(c.ownerDocument.defaultView&&c.ownerDocument.defaultView.devicePixelRatio)||1;const W=Math.max(2,Math.round(c.clientWidth*dpr)),H=Math.max(2,Math.round(c.clientHeight*dpr));if(c.width!==W||c.height!==H){c.width=W;c.height=H;}try{const x=c.getContext('2d');x.clearRect(0,0,W,H);x.drawImage(m._cv,0,0,W,H);}catch(e){}}}
+  }
+  const now=performance.now();if(now-ffUiT>250){ffUiT=now;updMediaUI();}
+})();
+
+/* ================= ВИДЕОВЫХОД (как в VLP) ================= */
+OPT.outFit=Object.assign({mode:'contain',rect:{w:1920,h:1080,x:0,y:0}},OPT.outFit||{});OPT.ndi.fit=OPT.ndi.fit||'contain';
+let OUTL=false,OBLK=false,OTEST=false,prevKey='';
+function outFitFor(o){return o&&o.ndi?(OPT.ndi.fit||'contain'):OPT.outFit.mode;}
+function applyOutGeom(o){if(!o||!o.stage||o.ndi)return;const F=OPT.outFit;if(F.mode==='exact'){const dpr=o.w.devicePixelRatio||1;o.stage.style.cssText=`position:absolute;left:${F.rect.x/dpr}px;top:${F.rect.y/dpr}px;width:${Math.max(1,F.rect.w)/dpr}px;height:${Math.max(1,F.rect.h)/dpr}px;right:auto;bottom:auto`;}else o.stage.style.cssText='';}
+function drawTest(o){
+  const d=o.d;if(!d)return;let c=d.getElementById('tp');if(!OTEST){if(c)c.remove();return;}
+  if(!c){c=d.createElement('canvas');c.id='tp';d.body.append(c);}
+  const r=o.stage.getBoundingClientRect();const dpr=o.w.devicePixelRatio||1;
+  c.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:8;pointer-events:none`;
+  const W=Math.max(2,Math.round(r.width*dpr)),H=Math.max(2,Math.round(r.height*dpr));c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#1b1b1b';x.fillRect(0,0,W,H);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.3)';const g=Math.max(16,Math.round(Math.min(W,H)/12));
+  for(let i=0;i<=W;i+=g){x.beginPath();x.moveTo(i+.5,0);x.lineTo(i+.5,H);x.stroke();}for(let j=0;j<=H;j+=g){x.beginPath();x.moveTo(0,j+.5);x.lineTo(W,j+.5);x.stroke();}
+  x.strokeStyle='rgba(255,255,255,.45)';x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();
+  x.strokeStyle='#fff';x.lineWidth=Math.max(2,dpr*2);x.beginPath();x.arc(W/2,H/2,Math.min(W,H)*.42,0,Math.PI*2);x.stroke();
+  const cols=['#ffffff','#ffff00','#00ffff','#00ff00','#ff00ff','#ff0000','#0000ff','#000000'];const bw=W*.6/cols.length;cols.forEach((cl,i)=>{x.fillStyle=cl;x.fillRect(W*.2+i*bw,H*.6,bw+1,H*.12);});
+  x.strokeStyle='#ff5a36';x.lineWidth=Math.max(2,Math.round(dpr*2));x.strokeRect(1,1,W-2,H-2);
+  x.fillStyle='#fff';x.textAlign='center';x.font=`800 ${Math.round(H*.08)}px Manrope, Arial, sans-serif`;x.fillText(`${W}×${H}`,W/2,H*.4);
+  x.font=`600 ${Math.round(H*.035)}px Manrope, Arial, sans-serif`;x.fillText('Power Pont · '+(o.ndi?`NDI «${OPT.ndi.name}»`:(o.s&&o.s.label)||'Экран зрителей'),W/2,H*.49);
+}
+function previewOuts(force){
+  if(SH.on)return;const it=curItem();const k=it?it.id+':'+S.si+':'+((it.rt.undo||[]).length)+':'+OPT.outFit.mode:'';if(!force&&k===prevKey)return;prevKey=k;
+  for(const o of audOuts()){if(!it||!pagesOf(it).length){o.stage.innerHTML='';continue;}mountPage(o.stage,it,Math.min(S.si,pagesOf(it).length-1),{fit:outFitFor(o)}).then(()=>drawTest(o));}
+  for(const o of mirOuts()){if(!it)continue;mountPage(o.cur,it,S.si,{});const n=pagesOf(it)[S.si+1];if(n)mountPage(o.nx,it,S.si+1,{});else o.nx.innerHTML='';o.nt.textContent=(pagesOf(it)[S.si]||{}).notes||'';}
+}
+function refreshOuts(){OUTS.forEach(o=>{if(!alive(o))return;if(o.role==='aud'){applyOutGeom(o);if(!SH.on)o.blank.className='blank'+(OBLK?' black':'');}});if(SH.on)paintShow(false);else previewOuts(true);setTimeout(()=>audOuts().forEach(drawTest),60);updOutBtn();}
+async function outLive(on){
+  if(on){OUTL=true;if(!screensD)await detectScreens(false);openOutputs();setTimeout(refreshOuts,250);}
+  else{OUTL=false;OBLK=false;OTEST=false;closeScreens();if(SH.on)paintShow(false);}
+  updOutBtn();if(!$('#outM').hidden)renderOutM();
+}
+function closeScreens(){OUTS.filter(o=>!o.ndi).forEach(o=>{try{o.w.close();}catch(e){}});OUTS=OUTS.filter(o=>o.ndi&&alive(o));}
+function outOffScreens(){OUTL=false;OTEST=false;closeScreens();toast('Выходы на экраны выключены',2000);updOutBtn();if(!$('#outM').hidden)renderOutM();}
+if(NAT&&NAT.onOutOff)NAT.onOutOff(outOffScreens);
+let ndiSt=null;
+function updOutBtn(){
+  const L=OUTS.filter(o=>alive(o)&&!o.ndi&&o.s);const parts=[];
+  L.forEach(o=>{const i=scrList().indexOf(o.s);parts.push(`экран ${i+1} · ${Math.round(o.s.width*(o.s.devicePixelRatio||1))}×${Math.round(o.s.height*(o.s.devicePixelRatio||1))}`);});
+  if(OUTS.some(o=>alive(o)&&!o.ndi&&!o.s))parts.push('окно зрителей');
+  if(ndiSt&&ndiSt.on)parts.push('NDI'+(ndiSt.conn>0?` · ${ndiSt.conn} приём.`:''));
+  const b=$('#outBtn');if(!b)return;b.classList.toggle('live',parts.length>0);$('#outLabel').textContent=parts.length?'Выход: '+parts.join(' + '):'Видеовыход: выкл';
+}
+setInterval(()=>{if(NAT&&NAT.ndi)NAT.ndi.stats().then(s=>{ndiSt=s;updOutBtn();if(!$('#outM').hidden){const el=$('#ndiSt');if(el)ndiStatusText(el);}}).catch(()=>{});else updOutBtn();},1000);
+function ndiStatusText(el){const st=ndiSt;if(!st||!st.on){el.textContent=OPT.ndi.on?'включается…':'выключен';el.className='ndist';return;}el.textContent=`«${st.name}» · ${st.w}×${st.h} · ${st.fps} к/с · приёмников: ${st.conn>=0?st.conn:'—'}${st.err?' · ошибка: '+st.err:''}`;el.className='ndist on';}
+const NDI_SIZES=['1280x720','1920x1080','2560x1440','3840x2160','1080x1920'];
+const ndiEven=v=>Math.max(16,Math.min(7680,Math.round((Number(v)||0)/2)*2));
+function ndiSection(){
+  const off=!NAT||!NAT.ndi;
+  if(NAT&&!NAT.ndi)return `<div class="ondi"><h4>NDI — вывод в сеть</h4><p class="ohint">NDI недоступен${NAT.ndiErr?': '+esc(NAT.ndiErr):''}.</p></div>`;
+  const n=OPT.ndi,sz=n.w+'x'+n.h,custom=n.custom||!NDI_SIZES.includes(sz);
+  return `<div class="ondi${off?' off':''}"><h4>NDI — вывод в сеть</h4>
+  <div class="orow"><button class="obtn ${n.on&&!off?'danger':'acc'}" id="ndiTg"${off?' disabled':''}>${n.on&&!off?'■ Выключить NDI':'▶ Включить NDI'}</button><span class="ndist" id="ndiSt">${off?'только в настольной версии':''}</span></div>
+  <div class="ogrid"><label>Имя источника<input type="text" id="ndiName" value="${esc(n.name)}"></label>
+  <label>Разрешение<select id="ndiRes">${NDI_SIZES.map(x=>`<option value="${x}"${!custom&&x===sz?' selected':''}>${x.replace('x','×')}</option>`).join('')}<option value="custom"${custom?' selected':''}>Своё…</option></select></label>
+  ${custom?`<label>Ширина, px<input type="number" id="ndiW" min="16" max="7680" step="2" value="${n.w}"></label><label>Высота, px<input type="number" id="ndiH" min="16" max="7680" step="2" value="${n.h}"></label>`:''}
+  <label>Кадров/с<select id="ndiFps">${[24,25,29.97,30,50,59.94,60].map(f=>`<option value="${f}"${+n.fps===f?' selected':''}>${f}</option>`).join('')}</select></label>
+  <label>Вписывание<select id="ndiFit">${[['contain','Вписать'],['cover','Заполнить'],['fill','Растянуть']].map(([k,t])=>`<option value="${k}"${(n.fit||'contain')===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+  <p class="ohint">Источник виден в Resolume, vMix, OBS, NDI Studio Monitor в этой же сети. Звук презентации в NDI не передаётся — только картинка.</p></div>`;
+}
+function ndiRestart(){OUTS.filter(o=>o.ndi).forEach(o=>{try{o.w.close();}catch(e){}});OUTS=OUTS.filter(o=>!o.ndi);if(OPT.ndi.on){ndiOpen();setTimeout(refreshOuts,300);}}
+function ndiBind(B){
+  const q=s=>B.querySelector(s);if(!q('#ndiTg'))return;const n=OPT.ndi;
+  const save=(re)=>{saveOpt();if(re)ndiRestart();renderOutM();};
+  q('#ndiTg').addEventListener('click',()=>{n.on=!n.on;save(true);});
+  q('#ndiName').addEventListener('change',e=>{n.name=e.target.value.trim()||'Power Pont';save(true);});q('#ndiName').addEventListener('keydown',e=>e.stopPropagation());
+  q('#ndiRes').addEventListener('change',e=>{if(e.target.value==='custom')n.custom=true;else{const [w,h]=e.target.value.split('x').map(Number);n.w=w;n.h=h;n.custom=false;}save(true);});
+  ['#ndiW','#ndiH'].forEach(s=>{const el=q(s);if(el){el.addEventListener('keydown',e=>e.stopPropagation());el.addEventListener('change',()=>{n.w=ndiEven(q('#ndiW').value);n.h=ndiEven(q('#ndiH').value);n.custom=true;save(true);});}});
+  q('#ndiFps').addEventListener('change',e=>{n.fps=+e.target.value;save(true);});
+  q('#ndiFit').addEventListener('change',e=>{n.fit=e.target.value;saveOpt();refreshOuts();renderOutM();});
+  ndiStatusText(q('#ndiSt'));
+}
+function renderOutM(){
+  const B=$('#outBody');const L=scrList();const sm=screensD&&('getScreenDetails' in window);let h='';
+  const px=x=>{const d=x.devicePixelRatio||1;return [Math.round(x.width*d),Math.round(x.height*d)];};
+  h+=`<h4>Дисплеи — подключено ${sm?L.length:1}</h4>`;
+  if(!sm){
+    const on=OUTS.some(o=>alive(o)&&!o.ndi&&o.role==='aud');
+    h+=`<div class="odisp${on?' on':''}" data-win="1" title="${on?'Нажмите, чтобы выключить':'Открыть окно зрителей'}"><div class="oscr">↗</div><div class="oinf"><div>Отдельное окно зрителей</div><div class="dim">перетащите его на проектор и нажмите клавишу кликера</div></div>${on?'<span class="olive">ВЫХОД</span>':''}</div>`;
+    h+=`<p class="ohint">${'getScreenDetails' in window?'Нажмите «Найти экраны» и разрешите «Управление окнами» — тогда выход сам встанет на нужный экран.':'Список экранов есть в настольной версии Power Pont.'}</p>${'getScreenDetails' in window?'<div class="orow"><button class="obtn" id="oDet">Найти экраны</button></div>':''}`;
+  }else{
+    L.forEach((x,i)=>{const r=screenRole(x);const o=OUTS.find(o=>alive(o)&&o.s===x);const [W,H]=px(x);const main=r==='main';const d=x.devicePixelRatio||1;
+      const tip=main?'Здесь окно программы':o?'Сейчас вывод сюда. Нажмите, чтобы выключить':'Вывести сюда во весь экран';
+      h+=`<div class="odisp${o?' on':''}${main?' main':''}" data-k="${esc(scrKey(x))}" title="${tip}"><div class="oscr">${i+1}</div><div class="oinf"><div>${esc(scrName(x,i))}${x.isPrimary?' (основной)':''}</div><div class="dim">${W}×${H}${d!==1?' · масштаб '+Math.round(d*100)+'%':''}${x.hz?' · '+Math.round(x.hz)+' Гц':''}</div>${main?'<div class="dim">здесь окно программы</div>':`<button class="olink" data-mir="1">${r==='mir'?'✓ копия докладчика (заметки, следующий слайд)':'вывести копию докладчика'}</button>`}</div>${o?`<span class="olive">${o.role==='mir'?'ДОКЛАДЧИК':'ВЫХОД'}</span>`:''}</div>`;});
+    if(L.length<2)h+=`<p class="ohint">Подключите второй монитор, проектор или LED-процессор (HDMI / DP) — он сразу появится в этом списке.</p>`;
+  }
+  const F=OPT.outFit;const a=audOuts().find(o=>!o.ndi&&o.s)||null;const ds=a?a.s:(sm?(L.find(x=>screenRole(x)!=='main')||L[0]):null);const [dw,dh]=ds?px(ds):[1920,1080];
+  h+=`<h4>Картинка на экране</h4><div class="oseg" id="oFit">${[['contain','Вписать'],['cover','Заполнить'],['fill','Растянуть'],['exact','Точно']].map(([k,n])=>`<button data-f="${k}" class="${F.mode===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(F.mode==='exact'){const ni=(k,l)=>`<label><span>${l}</span><input type="number" data-x="${k}" step="1" value="${F.rect[k]}"></label>`;
+    h+=`<div class="oexact"><div class="oexg"><div class="oext">Размер</div>${ni('w','Ш')}${ni('h','В')}</div><div class="oexg"><div class="oext">Позиция от левого верхнего угла</div>${ni('x','X')}${ni('y','Y')}</div></div><p class="ohint">В пикселях экрана (${dw}×${dh}). Картинка растягивается точно в этот прямоугольник.</p><div class="orow"><button class="obtn" id="oFull">Во весь экран</button></div>`;}
+  const live=OUTS.some(o=>alive(o)&&!o.ndi);const any=live||(ndiSt&&ndiSt.on);const blk=SH.on?SH.blank==='black':OBLK;
+  h+=`<div class="orow"><button class="obtn${blk?' danger':''}" id="oBlk"${any?'':' disabled'}>■ ${blk?'Убрать чёрный':'Затемнить'}</button><button class="obtn${OTEST?' danger':''}" id="oTest"${any?'':' disabled'}>Тестовая таблица</button>${live?'<button class="obtn danger" id="oOff" title="Ctrl+Shift+D (⌘+Shift+D на Mac) — работает, даже если выход закрыл программу">Выключить экран · Ctrl+Shift+D</button>':''}</div>`;
+  h+=`<p class="ohint">Если выход закрыл программу — Ctrl+Shift+D (⌘+Shift+D на Mac) или Esc выключит его.</p>`;
+  if(NAT)h+=`<label class="ochk"><input type="checkbox" id="oAuto"${OPT.outAuto?' checked':''}> Включать видеовыход сам — при запуске программы и при подключении экрана</label>`;
+  B.innerHTML=h;
+  const reopen=()=>{OUTL=true;closeScreens();openOutputs();setTimeout(refreshOuts,250);};
+  B.querySelectorAll('.odisp[data-k]:not(.main)').forEach(row=>row.addEventListener('click',e=>{const k=row.dataset.k;const x=L.find(s=>scrKey(s)===k);const on=OUTS.some(o=>alive(o)&&o.s===x);
+    if(e.target.closest('[data-mir]')){OPT.roles[k]=screenRole(x)==='mir'?'aud':'mir';}else OPT.roles[k]=on?'off':(screenRole(x)==='mir'?'mir':'aud');
+    saveOpt();updOutInfo();if(OPT.roles[k]==='off'){OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;updOutBtn();if(SH.on)paintShow(false);}else reopen();renderOutM();}));
+  const w1=B.querySelector('[data-win]');if(w1)w1.addEventListener('click',()=>{if(OUTS.some(o=>alive(o)&&!o.ndi))outLive(false);else outLive(true);setTimeout(renderOutM,300);});
+  B.querySelectorAll('#oFit button').forEach(b=>b.addEventListener('click',()=>{OPT.outFit.mode=b.dataset.f;if(b.dataset.f==='exact'&&!OPT.outFit.rect.set)OPT.outFit.rect={w:dw,h:dh,x:0,y:0,set:1};saveOpt();refreshOuts();renderOutM();}));
+  B.querySelectorAll('[data-x]').forEach(i=>{i.addEventListener('keydown',e=>e.stopPropagation());i.addEventListener('input',()=>{const k=i.dataset.x;let v=Math.round(+i.value||0);if((k==='w'||k==='h')&&v<1)v=1;OPT.outFit.rect[k]=v;OPT.outFit.rect.set=1;saveOpt();refreshOuts();});});
+  const on=(id,f)=>{const e=B.querySelector('#'+id);if(e)e.addEventListener('click',f);};
+  on('oFull',()=>{OPT.outFit.rect={w:dw,h:dh,x:0,y:0,set:1};saveOpt();refreshOuts();renderOutM();});
+  on('oBlk',()=>{if(SH.on)setBlank('black');else{OBLK=!OBLK;refreshOuts();}renderOutM();});
+  on('oTest',()=>{OTEST=!OTEST;audOuts().forEach(drawTest);renderOutM();});
+  on('oOff',()=>{outOffScreens();});
+  on('oDet',async()=>{await detectScreens(true);renderOutM();});
+  const au=B.querySelector('#oAuto');if(au)au.addEventListener('change',()=>{OPT.outAuto=au.checked;saveOpt();if(au.checked)outOnScreens();});
+  B.insertAdjacentHTML('beforeend',ndiSection());if(NAT&&NAT.ndi)ndiBind(B);else B.querySelectorAll('.ondi.off input,.ondi.off select').forEach(e=>e.disabled=true);
+}
+function placeOutM(){const b=$('#outBtn').getBoundingClientRect();const m=$('#outM');m.style.top=(b.bottom+6)+'px';m.style.right=Math.max(8,innerWidth-b.right)+'px';}
+async function openOutM(){const m=$('#outM');m.hidden=false;placeOutM();if(!screensD&&'getScreenDetails' in window)await detectScreens(false);renderOutM();}
+addEventListener('resize',()=>{if(!$('#outM').hidden)placeOutM();});
+document.addEventListener('mousedown',e=>{const m=$('#outM');if(!m.hidden&&!m.contains(e.target)&&!e.target.closest('#outBtn,#sOut,.pop'))m.hidden=true;});
+/* видеовыход включается сам: при запуске программы и при подключении экрана (настольная версия) */
+if(OPT.outAuto===undefined)OPT.outAuto=true;
+function outWanted(){return scrList().filter(x=>{const r=screenRole(x);return r==='aud'||r==='mir';});}
+function outResync(){
+  // список экранов пересоздаётся: привязываем выходы к новым объектам, выходы с отключённых экранов закрываем
+  const L=scrList();
+  OUTS=OUTS.filter(o=>{if(!alive(o))return false;if(o.ndi||!o.s)return true;const k=scrKey(o.s);const x=L.find(q=>scrKey(q)===k);if(x&&screenRole(x)!=='main'){o.s=x;return true;}try{o.w.close();}catch(e){}return false;});
+}
+async function outAutoStart(){
+  if(!NAT)return;await detectScreens(false);
+  if(!OPT.outAuto){if(OPT.ndi.on){ndiOpen();setTimeout(refreshOuts,400);}updOutBtn();return;}
+  if(outWanted().length){await outLive(true);toast(outSummary(),3500);}
+  else if(OPT.ndi.on){ndiOpen();setTimeout(refreshOuts,400);}
+  updOutBtn();
+}
+function outOnScreens(){
+  if(!NAT||!screensD)return;outResync();
+  if(OPT.outAuto&&!SH.on){const miss=outWanted().filter(x=>!OUTS.some(o=>alive(o)&&o.s===x));if(miss.length){OUTL=true;openOutputs();setTimeout(refreshOuts,300);toast('Экран подключён — видеовыход включён',2500);}}
+  if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;
+  updOutBtn();if(!$('#outM').hidden)renderOutM();
+}
+if(NAT)setTimeout(outAutoStart,1200);
+/* версия и обновление — в верхней полосе программы */
+let UPD=null;
+function verUi(){const b=$('#verBtn');if(!b)return;$('#verTxt').textContent='v'+PP_VERSION;b.classList.toggle('new',!!UPD);b.title=UPD?`Доступна версия ${UPD.v} — нажмите, чтобы обновить`:NAT?'Версия программы — нажмите, чтобы проверить обновления':'Версия программы';}
 
 /* ================= пример ================= */
 function sampleDeck(){

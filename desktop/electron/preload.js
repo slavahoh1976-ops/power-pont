@@ -18,9 +18,16 @@ if (navigator.permissions && navigator.permissions.query) {
 
 const ab = (u) => (u && u.buffer ? u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) : u);
 const caps = ipcRenderer.sendSync("pp-ndi-caps");
+const ffc = ipcRenderer.sendSync("pp-ff");
 const MAC = process.platform === "darwin";
 window.PP_NATIVE = {
   platform: MAC ? "mac" : "windows",
+  version: ipcRenderer.sendSync("pp-version"),
+  // все кодеки: встроенный ffmpeg отдаёт кадры плееру (как в VLP)
+  ff: ffc.ok ? { server: { port: ffc.port, token: ffc.token }, probe: async (p) => { const r = await ipcRenderer.invoke("pp-probe", p); if (r.thumb) r.thumb = ab(r.thumb); return r; } } : null,
+  cacheWrite: (name, data) => ipcRenderer.invoke("pp-cache-write", String(name), data),
+  exists: (p) => ipcRenderer.invoke("pp-exists", String(p)),
+  onOutOff: (fn) => { ipcRenderer.removeAllListeners("pp-out-off"); ipcRenderer.on("pp-out-off", () => fn()); },
   selftest: !!process.env.PP_SELFTEST,
   place: (name, b) => ipcRenderer.send("pp-place", String(name), { x: b.x | 0, y: b.y | 0, width: b.width | 0, height: b.height | 0 }),
   identify: () => ipcRenderer.send("pp-identify"),
@@ -29,7 +36,7 @@ window.PP_NATIVE = {
   clicker: (on, o) => ipcRenderer.invoke("pp-clicker", !!on, o || {}),
   onKey: (fn) => { ipcRenderer.removeAllListeners("pp-key"); ipcRenderer.on("pp-key", (e, k) => fn(k)); },
   keynote: MAC ? async (file, as) => { const r = await ipcRenderer.invoke("pp-keynote", file, as); return { kind: r.kind, data: ab(r.data) }; } : null,
-  pathOf: (f) => { try { if (webUtils && webUtils.getPathForFile) return webUtils.getPathForFile(f); } catch (e) { /* старый Electron */ } return f && f.path; },
+  pathOf: (f) => { if (f && f._ppPath) return f._ppPath; try { if (webUtils && webUtils.getPathForFile) return webUtils.getPathForFile(f); } catch (e) { /* старый Electron */ } return f && f.path; },
   watch: (dir) => ipcRenderer.invoke("pp-watch", dir || null),
   pickFolder: () => ipcRenderer.invoke("pp-pick-folder"),
   onHotFile: (fn) => { ipcRenderer.removeAllListeners("pp-hot"); ipcRenderer.on("pp-hot", (e, p) => fn(p)); },

@@ -2,7 +2,7 @@
   "name": "power-pont",
   "productName": "Power Pont",
   "version": "1.0.0",
-  "description": "Power Pont — плейлист презентаций, редактор и режим докладчика: PPTX, PDF, Keynote (Mac), видео, NDI",
+  "description": "Power Pont — плейлист презентаций и видео любых кодеков (HAP, DXV, ProRes, HEVC, H.264), режим докладчика, NDI",
   "author": "slavahoh1976",
   "license": "UNLICENSED",
   "private": true,
@@ -44,6 +44,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "ff/**",
       "web/**",
       "build/icon.png",
       "package.json",
@@ -134,6 +135,17 @@
         "NSCameraUsageDescription": "Камера на слайде (живое видео в презентации).",
         "NSMicrophoneUsageDescription": "Живые субтитры и звук с микрофона."
       }
-    }
+    },
+    "extraResources": [
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg",
+        "filter": [
+          "ffmpeg",
+          "ffmpeg.exe",
+          "*.dll"
+        ]
+      }
+    ]
   }
 }
