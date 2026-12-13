@@ -142,7 +142,8 @@ jobs:
           sleep 2; kill $PID 2>/dev/null || true
           [ -f "$ST/selftest.json" ] && { cat "$ST/selftest.json"; cp "$ST/selftest.json" dist/selftest-mac-arm.json; } || echo "::warning::нет отчёта самопроверки"
           mkdir -p stage out && cp -R "$APP" stage/ && ln -s /Applications stage/Applications
-          hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-AppleSilicon-$VER.dmg"
+          for t in 1 2 3 4 5; do hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-AppleSilicon-$VER.dmg" && break; echo "hdiutil занят — повтор $t"; sleep 15; done
+          [ -f "out/Power-Pont-Mac-AppleSilicon-$VER.dmg" ]
           ditto -c -k --sequesterRsrc --keepParent "$APP" "out/Power-Pont-Mac-AppleSilicon-$VER.zip"
           cp dist/selftest-mac-arm.json out/ 2>/dev/null || true
           ls -la out
@@ -205,7 +206,8 @@ jobs:
           sleep 2; kill $PID 2>/dev/null || true
           [ -f "$ST/selftest.json" ] && { cat "$ST/selftest.json"; cp "$ST/selftest.json" dist/selftest-mac-intel.json; } || echo "::warning::нет отчёта самопроверки"
           mkdir -p stage out && cp -R "$APP" stage/ && ln -s /Applications stage/Applications
-          hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-Intel-$VER.dmg"
+          for t in 1 2 3 4 5; do hdiutil create -volname "Power Pont" -srcfolder stage -fs HFS+ -format UDZO -ov "out/Power-Pont-Mac-Intel-$VER.dmg" && break; echo "hdiutil занят — повтор $t"; sleep 15; done
+          [ -f "out/Power-Pont-Mac-Intel-$VER.dmg" ]
           ditto -c -k --sequesterRsrc --keepParent "$APP" "out/Power-Pont-Mac-Intel-$VER.zip"
           cp dist/selftest-mac-intel.json out/ 2>/dev/null || true
           ls -la out
