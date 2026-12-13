@@ -13,6 +13,8 @@ const LIBS = {
   "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js": ["pdf-lib/dist/pdf-lib.min.js", "lib/pdf-lib.min.js"],
   "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js": ["jszip/dist/jszip.min.js", "lib/jszip.min.js"]
 };
+// PDF как в Acrobat: таблицы кодировок (CMap) и стандартные шрифты PDF — без интернета
+{ const pd = path.dirname(nm("pdfjs-dist/package.json")); for (const d of ["cmaps", "standard_fonts"]) fs.cpSync(path.join(pd, d), path.join(web, "lib", d), { recursive: true }); }
 let s = fs.readFileSync(path.join(root, "index.html"), "utf8");
 for (const [url, [mod, to]] of Object.entries(LIBS)) { fs.copyFileSync(nm(mod), path.join(web, to)); s = s.split(url).join(to); }
 // шрифты: только латиница и кириллица, только woff2
@@ -31,6 +33,7 @@ for (const [id, ws] of Object.entries(FAM)) {
 }
 fs.writeFileSync(path.join(web, "fonts.css"), css);
 s = s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"']+/g, "fonts.css").replace(/<link rel="preconnect"[^>]*>/g, "");
+s = s.split("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/").join("lib/"); // таблицы кодировок и шрифты PDF — из программы
 if (/cdnjs\.cloudflare|fonts\.googleapis/.test(s)) throw new Error("в index.html остались ссылки в интернет");
 // плеер всех кодеков (из VLP): кадры от встроенного ffmpeg, HAP и DXV — сразу видеокартой
 fs.mkdirSync(path.join(web, "ff"), { recursive: true });

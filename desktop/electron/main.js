@@ -369,6 +369,75 @@ ipcMain.on("pp-ff", (e) => { e.returnValue = ffServer ? { ok: true, port: ffServ
 ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
 /* Как PowerPoint: при запуске показа включаем второй экран в режиме «Расширить» (Win+P → Расширить).
    Если экран всего один — команда ничего не меняет. Ждём, пока система добавит экран (до 6 с). */
+/* «Точно как в PowerPoint»: если PowerPoint установлен, он сам рисует слайды картинками.
+   Windows — через COM (PowerShell), Mac — через AppleScript. Возвращает список PNG по порядку слайдов. */
+function officeHas() {
+  try {
+    if (process.platform === "win32") { const r = require("child_process").spawnSync("reg", ["query", "HKCR\\PowerPoint.Application\\CLSID"], { windowsHide: true, timeout: 5000 }); return r.status === 0; }
+    if (process.platform === "darwin") return fs.existsSync("/Applications/Microsoft PowerPoint.app");
+  } catch (e) {}
+  return false;
+}
+ipcMain.on("pp-office-has", (e) => { e.returnValue = officeHas(); });
+ipcMain.handle("pp-office-render", async (e, src, width) => {
+  if (!src || !fs.existsSync(src)) return { ok: false, err: "нет файла" };
+  const W = Math.max(960, Math.min(3840, width || 2560));
+  const out = path.join(app.getPath("temp"), "pp-office-" + Date.now() + "-" + Math.round(Math.random() * 1e6)); fs.mkdirSync(out, { recursive: true });
+  const cp = require("child_process");
+  const run = (exe, args, t) => new Promise((res) => { cp.execFile(exe, args, { windowsHide: true, timeout: t || 300000, maxBuffer: 1 << 20 }, (err, so, se) => res({ err: err && String(err.message || err), out: String(so || ""), se: String(se || "") })); });
+  if (process.platform === "win32") {
+    const ps1 = path.join(out, "render.ps1");
+    fs.writeFileSync(ps1, "\ufeff" + [
+      "$ErrorActionPreference='Stop'",
+      "$src=$args[0]; $dst=$args[1]; $W=[int]$args[2]",
+      "$was=@(Get-Process POWERPNT -ErrorAction SilentlyContinue).Count -gt 0",
+      "$app=New-Object -ComObject PowerPoint.Application",
+      "$p=$app.Presentations.Open($src,-1,0,0)",   // ReadOnly, не Untitled, без окна
+      "try {",
+      "  $sw=$p.PageSetup.SlideWidth; $sh=$p.PageSetup.SlideHeight; $H=[int]([math]::Round($W*$sh/$sw))",
+      "  $n=$p.Slides.Count",
+      "  for($i=1;$i -le $n;$i++){ $p.Slides.Item($i).Export((Join-Path $dst ('s'+$i+'.png')),'PNG',$W,$H) }",
+      "  Write-Output ('OK '+$n)",
+      "} finally { $p.Close(); if(-not $was -and $app.Presentations.Count -eq 0 -and $app.ProtectedViewWindows.Count -eq 0){ $app.Quit() } }"
+    ].join("\r\n"), "utf8");
+    const r = await run(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, src, out, String(W)]);
+    const m = r.out.match(/OK (\d+)/);
+    if (!m) return { ok: false, err: (r.se || r.err || r.out).trim().split("\n").slice(-2).join(" ") };
+    const files = []; for (let i = 1; i <= +m[1]; i++) { const f = path.join(out, "s" + i + ".png"); files.push(fs.existsSync(f) ? f : null); }
+    return { ok: true, files, dir: out };
+  }
+  if (process.platform === "darwin") {
+    const scpt = `set src to POSIX file "${src.replace(/"/g, '\\"')}"
+set dst to POSIX file "${out}"
+tell application "Microsoft PowerPoint"
+  open src
+  set p to active presentation
+  save p in dst as save as PNG
+  close p saving no
+end tell`;
+    const r = await run("osascript", ["-e", scpt]);
+    if (r.err) return { ok: false, err: (r.se || r.err).trim() };
+    // PowerPoint кладёт «Слайд1.png… / Slide1.png…» в папку (иногда во вложенную)
+    const all = []; const walk = (d) => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) walk(f); else if (/\.png$/i.test(n)) all.push(f); } }; walk(out);
+    all.sort((a, b) => (+(path.basename(a).match(/(\d+)/) || [0, 0])[1]) - (+(path.basename(b).match(/(\d+)/) || [0, 0])[1]));
+    return { ok: all.length > 0, files: all, dir: out, err: all.length ? null : "PowerPoint не сохранил картинки" };
+  }
+  return { ok: false, err: "нет PowerPoint" };
+});
+ipcMain.handle("pp-rmdir", async (e, d) => { try { const md = path.join(app.getPath("userData"), "media"); if (d && (d.includes("pp-office-") || (d.startsWith(md) && path.basename(d).includes("_pp-")))) fs.rmSync(d, { recursive: true, force: true }); } catch (x) {} return true; });
+/* видео, которое окно не умеет играть (HAP, DXV, ProRes, HEVC…) → H.264 MP4 встроенным ffmpeg (для заставки) */
+ipcMain.handle("pp-transcode", async (e, src) => {
+  if (!FF || !src || !fs.existsSync(src)) return { ok: false, err: "нет ffmpeg или файла" };
+  const dir = path.join(app.getPath("userData"), "media"); fs.mkdirSync(dir, { recursive: true });
+  const st = fs.statSync(src); const key = require("crypto").createHash("md5").update(src + "|" + st.size + "|" + st.mtimeMs).digest("hex").slice(0, 16);
+  const out = path.join(dir, "splash-" + key + ".mp4"); if (fs.existsSync(out) && fs.statSync(out).size > 1000) return { ok: true, path: out };
+  const run = (args) => new Promise((res) => { const p = require("child_process").spawn(FF, args, { windowsHide: true }); let er = ""; p.stderr.on("data", (d) => { er = (er + d).slice(-1500); }); p.on("close", (c) => res({ c, er })); p.on("error", (x) => res({ c: -1, er: String(x) })); });
+  const base = ["-hide_banner", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=trunc(min(iw\\,3840)/2)*2:-2,format=yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"];
+  let r = await run([...base, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", out]);
+  if (r.c !== 0) r = await run([...base.slice(0, -4), "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-c:a", "libopus", out.replace(/\.mp4$/, ".webm")]).then((x) => (x.c === 0 ? (fs.renameSync(out.replace(/\.mp4$/, ".webm"), out + ".webm"), { c: 0, webm: true }) : x));
+  if (r.c !== 0) return { ok: false, err: r.er.split("\n").slice(-3).join(" ") };
+  return { ok: true, path: r.webm ? out + ".webm" : out };
+});
 ipcMain.handle("pp-extend", async () => {
   const before = screen.getAllDisplays().length;
   if (process.platform !== "win32") return { ok: false, before, after: before, why: "only-windows" };

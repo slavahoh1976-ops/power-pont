@@ -492,7 +492,7 @@ svg{flex:none}
 .odisp{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin:2px 0}.odisp:hover{background:rgba(255,255,255,.06)}.odisp.main{cursor:default}.odisp.main:hover{background:none}.odisp.on{border-color:var(--acc)}
 .oscr{width:46px;height:28px;border:2px solid #9aa0ad;border-radius:4px;display:grid;place-items:center;font-weight:800;color:#9aa0ad;flex:none}.odisp.on .oscr{border-color:var(--acc);color:var(--acc)}
 .oinf{flex:1;min-width:0}.orole{margin:2px 0 8px 58px}.orole button{font-size:12px;padding:6px 4px}
-#thp{scrollbar-gutter:stable}#bClearAll{margin-top:6px;width:100%;color:#c42b1c;border:1px solid rgba(196,43,28,.35);background:none;border-radius:6px;padding:5px;cursor:pointer}#bClearAll:hover{background:rgba(196,43,28,.08)}.rp{display:block;margin-top:4px;border:1px solid var(--acc,#c43e1c);color:var(--acc,#c43e1c);background:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
+#thp{scrollbar-gutter:stable}.offsl>.sh{opacity:0}#bClearAll{margin-top:6px;width:100%;color:#c42b1c;border:1px solid rgba(196,43,28,.35);background:none;border-radius:6px;padding:5px;cursor:pointer}#bClearAll:hover{background:rgba(196,43,28,.08)}.rp{display:block;margin-top:4px;border:1px solid var(--acc,#c43e1c);color:var(--acc,#c43e1c);background:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
 .olink{border:0;background:none;color:var(--acc2);padding:2px 0 0;font-size:12px;cursor:pointer}.olink:hover{text-decoration:underline}
 .olive{font-size:10.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:5px;padding:2px 6px;letter-spacing:.4px}
 .oseg{display:flex;border-radius:6px;overflow:hidden;background:#2b2f3b}.oseg button{flex:1;border:0;background:none;color:#e8e9ef;padding:8px 4px;font-size:13px;cursor:pointer}.oseg button:hover{background:rgba(255,255,255,.07)}.oseg button.on{background:var(--acc);color:#fff;font-weight:700}
@@ -749,18 +749,18 @@ const DB={db:null,
   async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('kafedra2',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){this.db=null;}},
   tx(m){return this.db.transaction('items',m).objectStore('items');},
   async all(){if(!this.db)return[];try{return await new Promise((res,rej)=>{const r=this.tx('readonly').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}catch(e){return[];}},
-  put(it){if(!this.db)return;try{this.tx('readwrite').put({id:it.id,name:it.name,kind:it.kind,src:it.src,bytes:it.bytes||null,pages:it.pages||null,deck:it.deck||null,orig:it.orig||null,pv:it.pv||0,fpath:it.fpath||null,fname:it.fname||null,edited:!!it.edited,timer:it.timer||null,media:it.media||{},order:S.items.indexOf(it),sample:!!it.sample});}catch(e){console.warn(e);}},
+  put(it){if(!this.db)return;try{this.tx('readwrite').put({id:it.id,name:it.name,kind:it.kind,src:it.src,bytes:it.bytes||null,pages:it.pages||null,deck:it.deck||null,orig:it.orig||null,pv:it.pv||0,offv:it.offv||0,fpath:it.fpath||null,fname:it.fname||null,edited:!!it.edited,timer:it.timer||null,media:it.media||{},order:S.items.indexOf(it),sample:!!it.sample});}catch(e){console.warn(e);}},
   del(id){if(!this.db)return;try{this.tx('readwrite').delete(id);}catch(e){}}
 };
 const dirty=new Set();let saveT;
 /* версия разборщика PPTX: выросла — презентации перечитываются из исходного файла, чтобы исправления сразу работали */
-const PARSE_VER=4;
+const PARSE_VER=5;
 async function reparseItem(it,ask){
   let buf=it.orig||null;
   if(!buf&&NAT&&it.fpath){try{if(await NAT.exists(it.fpath))buf=(await NAT.readFile(it.fpath)).data;}catch(e){}}
   if(!buf&&ask){const f=await new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.pptx';i.onchange=()=>res(i.files[0]||null);i.click();});if(!f)return false;buf=await f.arrayBuffer();it.fname=f.name;it.fpath=(NAT&&NAT.pathOf&&NAT.pathOf(f))||it.fpath||null;}
   if(!buf)return false;
-  try{const r=await parsePptx(buf);const keep=it.deck?it.deck.slides.map(s=>s.notes):[];it.deck=r.deck;it.media=r.media;it.orig=buf;it.pv=PARSE_VER;it.edited=false;it.rt={};
+  try{const r=await parsePptx(buf);const keep=it.deck?it.deck.slides.map(s=>s.notes):[];it.deck=r.deck;it.media=r.media;it.orig=buf;it.pv=PARSE_VER;it.offv=0;it.edited=false;it.rt={};
     r.deck.slides.forEach((s,i)=>{if(!s.notes&&keep[i])s.notes=keep[i];});
     if(TH_CACHE)TH_CACHE.delete(it.id);save(it);if(ask)toast(`«${it.name}» перечитана из файла`,2500);return true;}
   catch(e){console.warn('перечитать',e);if(ask)toast('Не удалось перечитать: '+(e.message||e),5000);return false;}
@@ -768,6 +768,7 @@ async function reparseItem(it,ask){
 async function reparseOld(){
   const old=S.items.filter(it=>it.src==='pptx'&&it.pv!==PARSE_VER&&!it.edited);let n=0,left=0;
   for(const it of old){if(await reparseItem(it,false))n++;else left++;}
+  for(const it of S.items)if(it.src==='pptx'&&!it.edited)officeQueue(it);
   if(n){refresh('all');toast(`Обновлён показ ${n} ${plural(n,'презентации','презентаций','презентаций')} — теперь как в PowerPoint`,3500);}
   if(left)toast(`${left} ${plural(left,'презентация открыта','презентации открыты','презентаций открыто')} прошлой версией. Нажмите у неё «↻ Перечитать из файла» и выберите файл — тогда показ будет как в PowerPoint.`,9000);
 }
@@ -780,7 +781,9 @@ async function dataUrls(it){const m={};for(const k in (it.media||{}))m[k]=await 
 
 /* ================= PDF ================= */
 async function loadPdf(it){
-  const doc=await pdfjsLib.getDocument({data:new Uint8Array(it.bytes.slice(0)),isEvalSupported:false}).promise;
+  /* как в Acrobat: таблицы кодировок, стандартные шрифты PDF и системные шрифты */
+  const PDFB=window.PP_NATIVE?'lib/':'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(it.bytes.slice(0)),isEvalSupported:false,cMapUrl:PDFB+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFB+'standard_fonts/',useSystemFonts:true,fontExtraProperties:true}).promise;
   const sizes=[];for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});sizes.push({w:vp.width,h:vp.height});}
   it.rt={...(it.rt||{}),pdf:doc,sizes};
   if(!it.pages||!it.pages.length)it.pages=sizes.map((s,i)=>({src:i,rot:0,annots:[],notes:'',skip:false,tr:{t:'none',d:.7}}));
@@ -797,7 +800,7 @@ function pdfCanvas(it,p,w){
     const v0=page.getViewport({scale:1,rotation:rot});const vp=page.getViewport({scale:w/v0.width,rotation:rot});
     c.width=Math.max(1,Math.round(vp.width));c.height=Math.max(1,Math.round(vp.height));
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-    await page.render({canvasContext:ctx,viewport:vp}).promise;return c;
+    await page.render({canvasContext:ctx,viewport:vp,annotationMode:(pdfjsLib.AnnotationMode&&pdfjsLib.AnnotationMode.ENABLE_FORMS)||2,intent:'display'}).promise;return c;
   })();
   pdfCache.set(key,pr);while(pdfCache.size>40)pdfCache.delete(pdfCache.keys().next().value);
   pr.catch(()=>pdfCache.delete(key));return pr;
@@ -1085,6 +1088,84 @@ function textM(txBodies,phType,P,refCol){
   }
   return T;
 }
+/* ================= Фигуры PowerPoint (prstGeom), которых нет в списке POLY =================
+   Контур строится в долях ширины/высоты (как custGeom), с учётом настроек фигуры (adj).
+   Углы в OOXML — 1/60000 градуса, по часовой стрелке от оси X. */
+const PRESET_GEN=(()=>{
+  const A=v=>v/60000*Math.PI/180;
+  // точки дуги эллипса с центром (cx,cy) и радиусами rx,ry от угла a0 на угол sw (рад) — ломаная, гладкая на глаз
+  const arcPts=(cx,cy,rx,ry,a0,sw)=>{const n=Math.max(8,Math.ceil(Math.abs(sw)/(Math.PI/48)));const r=[];for(let i=0;i<=n;i++){const t=a0+sw*i/n;r.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]);}return r;};
+  // угол «по эллипсу» как в PowerPoint: луч под углом a пересекает эллипс
+  const ea=(a,rx,ry)=>Math.atan2(rx*Math.sin(a),ry*Math.cos(a));
+  const sweep=(a1,a2)=>{let s=a2-a1;while(s<=0)s+=Math.PI*2;return s;};
+  const toCmds=(paths,w,h)=>{const c=[];for(const p of paths){if(!p.pts.length)continue;c.push(['M',p.pts[0][0]/w,p.pts[0][1]/h]);for(let i=1;i<p.pts.length;i++)c.push(['L',p.pts[i][0]/w,p.pts[i][1]/h]);if(p.close)c.push(['Z']);}return c;};
+  const ss=(w,h)=>Math.min(w,h);
+  const star=(n,def)=>(w,h,a)=>{const k=(a.adj??def)/50000;const pts=[];for(let i=0;i<n*2;i++){const t=-Math.PI/2+i*Math.PI/n;const r=i%2?k:1;pts.push([w/2+w/2*r*Math.cos(t),h/2+h/2*r*Math.sin(t)]);}return {p:[{pts,close:1}]};};
+  const poly=n=>(w,h)=>{const pts=[];for(let i=0;i<n;i++){const t=-Math.PI/2+i*2*Math.PI/n;pts.push([w/2+w/2*Math.cos(t),h/2+h/2*Math.sin(t)]);}return {p:[{pts,close:1}]};};
+  const rrect=(w,h,r)=>{ // r: [tl,tr,br,bl] радиусы
+    const P=[];const q=(cx,cy,rr,a0)=>rr>0?arcPts(cx,cy,rr,rr,a0,Math.PI/2):[[cx+(a0===Math.PI?-0:0),cy]];
+    const [tl,tr,br,bl]=r;
+    P.push(...(tl>0?arcPts(tl,tl,tl,tl,Math.PI,Math.PI/2):[[0,0]]));
+    P.push(...(tr>0?arcPts(w-tr,tr,tr,tr,-Math.PI/2,Math.PI/2):[[w,0]]));
+    P.push(...(br>0?arcPts(w-br,h-br,br,br,0,Math.PI/2):[[w,h]]));
+    P.push(...(bl>0?arcPts(bl,h-bl,bl,bl,Math.PI/2,Math.PI/2):[[0,h]]));
+    return P;};
+  const G={
+    arc:(w,h,a)=>{const rx=w/2,ry=h/2;const s=ea(A(a.adj1??16200000),rx,ry),e=ea(A(a.adj2??0),rx,ry);return {p:[{pts:arcPts(w/2,h/2,rx,ry,s,sweep(s,e))}],open:1};},
+    pie:(w,h,a)=>{const rx=w/2,ry=h/2;const s=ea(A(a.adj1??0),rx,ry),e=ea(A(a.adj2??16200000),rx,ry);return {p:[{pts:[[w/2,h/2],...arcPts(w/2,h/2,rx,ry,s,sweep(s,e))],close:1}]};},
+    chord:(w,h,a)=>{const rx=w/2,ry=h/2;const s=ea(A(a.adj1??2700000),rx,ry),e=ea(A(a.adj2??16200000),rx,ry);return {p:[{pts:arcPts(w/2,h/2,rx,ry,s,sweep(s,e)),close:1}]};},
+    blockArc:(w,h,a)=>{const rx=w/2,ry=h/2;const d=ss(w,h)*(a.adj3??25000)/100000;const s=ea(A(a.adj1??10800000),rx,ry),e=ea(A(a.adj2??0),rx,ry);const sw=sweep(s,e);const o=arcPts(w/2,h/2,rx,ry,s,sw);const i=arcPts(w/2,h/2,Math.max(0,rx-d),Math.max(0,ry-d),s+sw,-sw);return {p:[{pts:[...o,...i],close:1}]};},
+    donut:(w,h,a)=>{const d=ss(w,h)*(a.adj??25000)/100000;return {p:[{pts:arcPts(w/2,h/2,w/2,h/2,0,Math.PI*2),close:1},{pts:arcPts(w/2,h/2,Math.max(0,w/2-d),Math.max(0,h/2-d),0,-Math.PI*2),close:1}],eo:1};},
+    frame:(w,h,a)=>{const d=ss(w,h)*(a.adj1??12500)/100000;return {p:[{pts:[[0,0],[w,0],[w,h],[0,h]],close:1},{pts:[[d,d],[d,h-d],[w-d,h-d],[w-d,d]],close:1}],eo:1};},
+    rightBracket:(w,h,a)=>{const y=Math.min(h/2,ss(w,h)*(a.adj??8333)/100000);return {p:[{pts:[...arcPts(0,y,w,y,-Math.PI/2,Math.PI/2),...arcPts(0,h-y,w,y,0,Math.PI/2)]}],open:1};},
+    leftBracket:(w,h,a)=>{const y=Math.min(h/2,ss(w,h)*(a.adj??8333)/100000);return {p:[{pts:[...arcPts(w,y,w,y,-Math.PI/2,-Math.PI/2),...arcPts(w,h-y,w,y,Math.PI,-Math.PI/2)]}],open:1};},
+    rightBrace:(w,h,a)=>{const y=Math.min(h/4,ss(w,h)*(a.adj1??8333)/100000);const m=h*(a.adj2??50000)/100000;const x=w/2;return {p:[{pts:[...arcPts(0,y,x,y,-Math.PI/2,Math.PI/2),...arcPts(w,m-y,x,y,Math.PI,-Math.PI/2),...arcPts(w,m+y,x,y,-Math.PI/2,-Math.PI/2),...arcPts(0,h-y,x,y,0,Math.PI/2)]}],open:1};},
+    leftBrace:(w,h,a)=>{const y=Math.min(h/4,ss(w,h)*(a.adj1??8333)/100000);const m=h*(a.adj2??50000)/100000;const x=w/2;return {p:[{pts:[...arcPts(w,y,x,y,-Math.PI/2,-Math.PI/2),...arcPts(0,m-y,x,y,0,Math.PI/2),...arcPts(0,m+y,x,y,-Math.PI/2,Math.PI/2),...arcPts(w,h-y,x,y,Math.PI,-Math.PI/2)]}],open:1};},
+    leftRightArrow:(w,h,a)=>{const t=h*(a.adj1??50000)/200000,hl=ss(w,h)*(a.adj2??50000)/100000,c=h/2;return {p:[{pts:[[0,c],[hl,0],[hl,c-t],[w-hl,c-t],[w-hl,0],[w,c],[w-hl,h],[w-hl,c+t],[hl,c+t],[hl,h]],close:1}]};},
+    upDownArrow:(w,h,a)=>{const t=w*(a.adj1??50000)/200000,hl=ss(w,h)*(a.adj2??50000)/100000,c=w/2;return {p:[{pts:[[c,0],[w,hl],[c+t,hl],[c+t,h-hl],[w,h-hl],[c,h],[0,h-hl],[c-t,h-hl],[c-t,hl],[0,hl]],close:1}]};},
+    notchedRightArrow:(w,h,a)=>{const t=h*(a.adj1??50000)/200000,hl=ss(w,h)*(a.adj2??50000)/100000,c=h/2;const n=t*(hl/(h/2));return {p:[{pts:[[0,c-t],[w-hl,c-t],[w-hl,0],[w,c],[w-hl,h],[w-hl,c+t],[0,c+t],[n,c]],close:1}]};},
+    round1Rect:(w,h,a)=>{const r=ss(w,h)*(a.adj??16667)/100000;return {p:[{pts:rrect(w,h,[0,r,0,0]),close:1}]};},
+    round2SameRect:(w,h,a)=>{const r1=ss(w,h)*(a.adj1??16667)/100000,r2=ss(w,h)*(a.adj2??0)/100000;return {p:[{pts:rrect(w,h,[r1,r1,r2,r2]),close:1}]};},
+    round2DiagRect:(w,h,a)=>{const r1=ss(w,h)*(a.adj1??16667)/100000,r2=ss(w,h)*(a.adj2??0)/100000;return {p:[{pts:rrect(w,h,[r1,r2,r1,r2]),close:1}]};},
+    flowChartTerminator:(w,h)=>{const r=Math.min(w,h)/2;return {p:[{pts:rrect(w,h,[r,r,r,r]),close:1}]};},
+    flowChartAlternateProcess:(w,h)=>{const r=ss(w,h)*.1667;return {p:[{pts:rrect(w,h,[r,r,r,r]),close:1}]};},
+    snip2SameRect:(w,h,a)=>{const s1=ss(w,h)*(a.adj1??16667)/100000,s2=ss(w,h)*(a.adj2??0)/100000;return {p:[{pts:[[s1,0],[w-s1,0],[w,s1],[w,h-s2],[w-s2,h],[s2,h],[0,h-s2],[0,s1]],close:1}]};},
+    snip2DiagRect:(w,h,a)=>{const s1=ss(w,h)*(a.adj1??0)/100000,s2=ss(w,h)*(a.adj2??16667)/100000;return {p:[{pts:[[s1,0],[w-s2,0],[w,s2],[w,h-s1],[w-s1,h],[s2,h],[0,h-s2],[0,s1]],close:1}]};},
+    plaque:(w,h,a)=>{const r=ss(w,h)*(a.adj??16667)/100000;return {p:[{pts:[...arcPts(0,0,r,r,Math.PI/2,-Math.PI/2),...arcPts(w,0,r,r,Math.PI,-Math.PI/2),...arcPts(w,h,r,r,-Math.PI/2,-Math.PI/2),...arcPts(0,h,r,r,0,-Math.PI/2)],close:1}]};},
+    teardrop:(w,h,a)=>{const k=(a.adj??100000)/100000;const pts=arcPts(w/2,h/2,w/2,h/2,Math.PI/2,Math.PI*1.5);pts.push([w/2+w/2*k,h/2-h/2*k]);return {p:[{pts,close:1}]};},
+    halfFrame:(w,h,a)=>{const t1=ss(w,h)*(a.adj1??33333)/100000,t2=ss(w,h)*(a.adj2??33333)/100000;return {p:[{pts:[[0,0],[w,0],[w-t1,t1],[t2,t1],[t2,h-t2],[0,h]],close:1}]};},
+    corner:(w,h,a)=>{const t1=ss(w,h)*(a.adj1??50000)/100000,t2=ss(w,h)*(a.adj2??50000)/100000;return {p:[{pts:[[0,0],[t2,0],[t2,h-t1],[w,h-t1],[w,h],[0,h]],close:1}]};},
+    wedgeRectCallout:(w,h,a)=>{const tx=w/2+w*(a.adj1??-20833)/100000,ty=h/2+h*(a.adj2??62500)/100000;return {p:[{pts:callout([[0,0],[w,0],[w,h],[0,h]],tx,ty,w,h),close:1}]};},
+    wedgeRoundRectCallout:(w,h,a)=>{const tx=w/2+w*(a.adj1??-20833)/100000,ty=h/2+h*(a.adj2??62500)/100000;const r=ss(w,h)*(a.adj3??16667)/100000;return {p:[{pts:callout(rrect(w,h,[r,r,r,r]),tx,ty,w,h),close:1}]};},
+    wedgeEllipseCallout:(w,h,a)=>{const tx=w/2+w*(a.adj1??-20833)/100000,ty=h/2+h*(a.adj2??62500)/100000;return {p:[{pts:callout(arcPts(w/2,h/2,w/2,h/2,-Math.PI/2,Math.PI*2),tx,ty,w,h),close:1}]};},
+    heptagon:poly(7),decagon:poly(10),dodecagon:poly(12),
+    star4:star(4,12500),star5:star(5,19098),star6:star(6,28868),star7:star(7,34601),star8:star(8,37500),star10:star(10,42533),star12:star(12,37500),star16:star(16,37500),star24:star(24,37500),star32:star(32,37500),
+    flowChartProcess:(w,h)=>({p:[{pts:[[0,0],[w,0],[w,h],[0,h]],close:1}]}),
+    flowChartConnector:(w,h)=>({p:[{pts:arcPts(w/2,h/2,w/2,h/2,0,Math.PI*2),close:1}]}),
+  };
+  // хвост выноски: вставляем «клин» к точке (tx,ty) в ближайший к ней участок контура
+  function callout(pts,tx,ty,w,h){const cx=w/2,cy=h/2;const ang=Math.atan2(ty-cy,tx-cx);let best=0,bd=1e9;pts.forEach((p,i)=>{const d=Math.abs(Math.atan2(p[1]-cy,p[0]-cx)-ang);const dd=Math.min(d,Math.PI*2-d);if(dd<bd){bd=dd;best=i;}});
+    const span=Math.max(1,Math.round(pts.length/16));const i0=Math.max(0,best-span),i1=Math.min(pts.length-1,best+span);return [...pts.slice(0,i0+1),[tx,ty],...pts.slice(i1)];}
+  // изогнутые стрелки: «(» с наконечником снизу; остальные — отражения и поворот
+  const curvedR=(w,h,a)=>{const S=ss(w,h);const th=S*(a.adj1??25000)/100000,aw=Math.max(th,S*(a.adj2??50000)/100000),ah=Math.min(w*.9,S*(a.adj3??25000)/100000);
+    const yb=h-aw/2,cx=w-ah,cy=(th/2+yb)/2,rx=Math.max(1,cx-th/2),ry=Math.max(1,(yb-th/2)/2);
+    const out=arcPts(cx,cy,rx+th/2,ry+th/2,Math.PI*1.5,-Math.PI),inn=arcPts(cx,cy,Math.max(0,rx-th/2),Math.max(0,ry-th/2),Math.PI/2,Math.PI);
+    return [...out,[cx,yb+aw/2],[w,yb],[cx,yb-aw/2],...inn];};
+  G.curvedRightArrow=(w,h,a)=>({p:[{pts:curvedR(w,h,a),close:1}]});
+  G.curvedLeftArrow=(w,h,a)=>({p:[{pts:curvedR(w,h,a).map(([x,y])=>[w-x,y]),close:1}]});
+  G.curvedDownArrow=(w,h,a)=>({p:[{pts:curvedR(h,w,a).map(([x,y])=>[y,x]),close:1}]});
+  G.curvedUpArrow=(w,h,a)=>({p:[{pts:curvedR(h,w,a).map(([x,y])=>[y,h-x]),close:1}]});
+  G.stripedRightArrow=(w,h,a)=>{const S=ss(w,h);const t=h*(a.adj1??50000)/200000,hl=S*(a.adj2??50000)/100000,c=h/2;const s1=S/32,s2=S/16,s3=S/8,x0=S*5/32;
+    return {p:[{pts:[[0,c-t],[s1,c-t],[s1,c+t],[0,c+t]],close:1},{pts:[[s2,c-t],[s3,c-t],[s3,c+t],[s2,c+t]],close:1},{pts:[[x0,c-t],[w-hl,c-t],[w-hl,0],[w,c],[w-hl,h],[w-hl,c+t],[x0,c+t]],close:1}]};};
+  G.bentArrow=(w,h,a)=>{const S=ss(w,h);const t=S*(a.adj1??25000)/100000,aw=S*(a.adj2??25000)/100000*2,hl=S*(a.adj3??25000)/100000,r=S*(a.adj4??43750)/100000;const yc=aw/2;
+    return {p:[{pts:[[0,h],[0,yc+r-t/2>0?yc+Math.max(0,r-t/2):yc],...arcPts(Math.max(t,r),yc-t/2+Math.max(t,r),Math.max(t,r),Math.max(t,r),Math.PI,Math.PI/2).slice(1),[w-hl,yc-t/2],[w-hl,0],[w,yc],[w-hl,aw],[w-hl,yc+t/2],[t,yc+t/2],[t,h]],close:1}]};};
+  G.quadArrow=(w,h,a)=>{const S=ss(w,h);const t=S*(a.adj1??22500)/200000,aw=S*(a.adj2??22500)/200000,hl=S*(a.adj3??22500)/100000,cx=w/2,cy=h/2;
+    return {p:[{pts:[[0,cy],[hl,cy-aw],[hl,cy-t],[cx-t,cy-t],[cx-t,hl],[cx-aw,hl],[cx,0],[cx+aw,hl],[cx+t,hl],[cx+t,cy-t],[w-hl,cy-t],[w-hl,cy-aw],[w,cy],[w-hl,cy+aw],[w-hl,cy+t],[cx+t,cy+t],[cx+t,h-hl],[cx+aw,h-hl],[cx,h],[cx-aw,h-hl],[cx-t,h-hl],[cx-t,cy+t],[hl,cy+t],[hl,cy+aw]],close:1}]};};
+  G.__cmds=(prst,w,h,adj)=>{const f=G[prst];if(!f||!(w>0)||!(h>0))return null;const r=f(w,h,adj||{});return {pts:toCmds(r.p,w,h),open:!!r.open,eo:!!r.eo};};
+  return G;
+})();
+function presetAdj(geo){const a={};for(const gd of kids(k1(geo,'avLst'),'gd')){const m=String(at(gd,'fmla')||'').match(/^val\s+(-?\d+)/);if(m)a[at(gd,'name')]=+m[1];}return a;}
+
 const POLY={triangle:[[.5,0],[1,1],[0,1]],rtTriangle:[[0,0],[1,1],[0,1]],diamond:[[.5,0],[1,.5],[.5,1],[0,.5]],parallelogram:[[.25,0],[1,0],[.75,1],[0,1]],trapezoid:[[.25,0],[.75,0],[1,1],[0,1]],pentagon:[[.5,0],[1,.38],[.81,1],[.19,1],[0,.38]],hexagon:[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]],octagon:[[.3,0],[.7,0],[1,.3],[1,.7],[.7,1],[.3,1],[0,.7],[0,.3]],homePlate:[[0,0],[.82,0],[1,.5],[.82,1],[0,1]],chevron:[[0,0],[.8,0],[1,.5],[.8,1],[0,1],[.2,.5]],rightArrow:[[0,.25],[.7,.25],[.7,0],[1,.5],[.7,1],[.7,.75],[0,.75]],leftArrow:[[1,.25],[.3,.25],[.3,0],[0,.5],[.3,1],[.3,.75],[1,.75]],upArrow:[[.25,1],[.25,.3],[0,.3],[.5,0],[1,.3],[.75,.3],[.75,1]],downArrow:[[.25,0],[.25,.7],[0,.7],[.5,1],[1,.7],[.75,.7],[.75,0]],plus:[[.33,0],[.67,0],[.67,.33],[1,.33],[1,.67],[.67,.67],[.67,1],[.33,1],[.33,.67],[0,.67],[0,.33],[.33,.33]],star5:(()=>{const a=[];for(let i=0;i<10;i++){const r=i%2?.19:.5,t=-Math.PI/2+i*Math.PI/5;a.push([.5+r*Math.cos(t),.52+r*Math.sin(t)]);}return a;})(),flowChartDecision:[[.5,0],[1,.5],[.5,1],[0,.5]],snip1Rect:[[0,0],[.83,0],[1,.17],[1,1],[0,1]]};
 const LINES=/^(line|straightConnector1|bentConnector\d|curvedConnector\d)$/;
 function custCmds(cg,cx,cy){const out=[];for(const path of kids(k1(cg,'pathLst'),'path')){const pw=+at(path,'w')||cx||1,ph=+at(path,'h')||cy||1;const P=e=>[+(+at(e,'x')/pw).toFixed(4),+(+at(e,'y')/ph).toFixed(4)];for(const c of path.children){const pts=kids(c,'pt');if(c.localName==='moveTo')out.push(['M',...P(pts[0])]);else if(c.localName==='lnTo')out.push(['L',...P(pts[0])]);else if(c.localName==='cubicBezTo')out.push(['C',...pts.flatMap(P)]);else if(c.localName==='quadBezTo')out.push(['Q',...pts.flatMap(P)]);else if(c.localName==='close')out.push(['Z']);}}return out;}
@@ -1106,6 +1187,7 @@ function spObj(sp,P,tf){
   const prst=geo&&geo.localName==='prstGeom'?at(geo,'prst'):null;
   if(sp.localName==='cxnSp'||(prst&&LINES.test(prst))){o.t='line';delete o.fill;return o.ln?o:null;}
   if(geo&&geo.localName==='custGeom'){o.geo='custom';o.pts=custCmds(geo,g.cx,g.cy);}else o.geo=prst||'rect';
+  if(prst&&!POLY[prst]&&PRESET_GEN[prst]){const r=PRESET_GEN.__cmds(prst,o.w,o.h,presetAdj(geo));if(r){o.geo='custom';o.pts=r.pts;o.prst=prst;if(r.open){o.open=1;o.fill=null;}if(r.eo)o.eo=1;}}
   if(prst==='roundRect'){const gd=kp(geo,'avLst','gd');o.adj=gd?+String(at(gd,'fmla')).split(' ')[1]:16667;}
   if(at(kp([...sp.children].find(c=>c.localName.startsWith('nv')),'cNvSpPr'),'txBox')==='1')o.tb=1;
   const txs=chain.map(s=>k1(s,'txBody')).filter(Boolean);
@@ -1337,7 +1419,7 @@ function renderObj(o,it,doc,opt={}){
     }else{
       const svg=svgEl(doc,'svg',{width:o.w,height:o.h});let fc=fillCol(o.fill);
       if(o.fill&&o.fill.img){const pid='p'+o.id;const pat=svgEl(doc,'pattern',{id:pid,patternUnits:'userSpaceOnUse',width:o.w,height:o.h});pat.append(svgEl(doc,'image',{href:opt.urls?opt.urls[o.fill.img]:urlFor(it,o.fill.img),width:o.w,height:o.h,preserveAspectRatio:'none'}));svg.append(pat);fc=`url(#${pid})`;}
-      const pa=svgEl(doc,'path',{d:cmdsD(shapeCmds(o),o.w,o.h),fill:fc});
+      const pa=svgEl(doc,'path',{d:cmdsD(shapeCmds(o),o.w,o.h),fill:o.open?'none':fc});if(o.eo)pa.setAttribute('fill-rule','evenodd');pa.setAttribute('stroke-linejoin','round');
       if(ln){pa.setAttribute('stroke',ln.c);pa.setAttribute('stroke-width',ln.w);if(ln.dash&&ln.dash!=='solid')pa.setAttribute('stroke-dasharray',`${ln.w*3} ${ln.w*2}`);}
       svg.append(pa);bg.append(svg);
     }
@@ -1354,10 +1436,31 @@ function fitAuto(root,tries=0){
     const pad=o.text.pad||[0,0,0,0];const h=Math.ceil(ks[ks.length-1].offsetTop+ks[ks.length-1].offsetHeight-ks[0].offsetTop+pad[0]+pad[2]);if(!(h>4)||Math.abs(h-o.h)<1.5)continue;
     el.style.height=h+'px';const svg=el.querySelector(':scope > .bgL > svg');if(svg){svg.setAttribute('height',h);const pa=svg.querySelector('path');if(pa)try{pa.setAttribute('d',cmdsD(shapeCmds({...o,h}),o.w,h));}catch(e){}}}
 }
+/* ===== «Точно как в PowerPoint»: картинки слайдов, нарисованные самим PowerPoint ===== */
+const offLive=s=>(s.anim&&s.anim.length)||(s.objs||[]).some(o=>['video','audio','web','camera'].includes(o.t));
+function offUrl(it,s,opt){if(!s||!s.off||OPT.office==='off'||offLive(s)||!it.media||!it.media[s.off])return null;return opt.urls?opt.urls[s.off]:urlFor(it,s.off);}
+const OFFQ=[];let offBusy=false;
+function officeQueue(it){if(!NAT||!NAT.officeHas||!NAT.officeRender||OPT.office==='off'||!it||it.src!=='pptx'||it.offv===PARSE_VER)return;if(!OFFQ.includes(it))OFFQ.push(it);if(!offBusy)offRun();}
+async function offRun(){offBusy=true;while(OFFQ.length){const it=OFFQ.shift();if(!S.items.includes(it))continue;try{await officeRender(it);}catch(e){console.warn('PowerPoint',e);}}offBusy=false;}
+async function officeRender(it){
+  /* своя копия файла: без пометки «из интернета» (иначе PowerPoint открывает в защищённом просмотре) */
+  let p=it.orig?await NAT.cacheWrite('pp-'+it.id+'.pptx',it.orig):null;
+  if(!p&&it.fpath&&(await NAT.exists(it.fpath)))p=it.fpath;
+  if(!p)return;
+  const tmp=it.orig?p:null;const r=await NAT.officeRender(p,2560);if(tmp)NAT.rmdir(tmp);if(!r||!r.ok){console.warn('PowerPoint не нарисовал слайды',r&&r.err);it.offv=PARSE_VER;return;}
+  const sl=it.deck.slides;if(r.files.length!==sl.length){console.warn('PowerPoint: другое число слайдов',r.files.length,sl.length);NAT.rmdir(r.dir);it.offv=PARSE_VER;return;}
+  for(let i=0;i<sl.length;i++){const f=r.files[i];if(!f)continue;const rd=await NAT.readFile(f);const k='__off_'+i;it.media[k]=new Blob([rd.data],{type:'image/png'});if(it.rt&&it.rt.urls&&it.rt.urls[k]){URL.revokeObjectURL(it.rt.urls[k]);delete it.rt.urls[k];}sl[i].off=k;}
+  NAT.rmdir(r.dir);it.offv=PARSE_VER;save(it);if(TH_CACHE)TH_CACHE.delete(it.id);
+  if(curItem()===it&&!SH.on)refresh('all');else renderList();
+  toast(`«${it.name}»: слайды нарисованы PowerPoint — показ будет точно как в нём`,3500);
+}
 function renderSlide(it,s,doc,opt={}){
   const D=it.deck;const root=doc.createElement('div');root.className='sl';root.style.width=D.W+'px';root.style.height=D.H+'px';
   root.style.background=fillCss(s.bg||{c:D.theme.bg},it,opt.urls);
   const num=D.slides.indexOf(s)+1;
+  const offU=offUrl(it,s,opt);
+  if(offU){const im=doc.createElement('img');im.className='offimg';im.src=offU;im.alt='';im.draggable=false;im.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';root.append(im);root.classList.add('offsl');
+    if(!opt.edit)return root;}
   for(const o of s.objs){try{root.append(renderObj(o,it,doc,{...opt,num}));}catch(e){console.warn(e);}}
   if(root.querySelector('.sh[data-sp]'))queueMicrotask(()=>fitAuto(root));
   return root;
@@ -1620,7 +1723,7 @@ function pdfTextInput(w,x,y,m){
 function snap(it){return JSON.stringify(it.kind==='deck'?it.deck:it.pages);}
 function restore(it,s){if(it.kind==='deck')it.deck=JSON.parse(s);else it.pages=JSON.parse(s);}
 function pushUndo(it,s){it=it||curItem();if(!it)return;it.rt.undo=it.rt.undo||[];it.rt.undo.push(s||snap(it));if(it.rt.undo.length>150)it.rt.undo.shift();it.rt.redo=[];}
-function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){it.edited=1;pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
+function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){it.edited=1;{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;}pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
 function undo(){const it=curItem();if(S.edit)commitEdit();if(!it||!it.rt.undo||!it.rt.undo.length){toast('Нечего отменять',1200);return;}it.rt.redo.push(snap(it));restore(it,it.rt.undo.pop());fixSel(it);save(it);refresh('all');}
 function redo(){const it=curItem();if(!it||!it.rt.redo||!it.rt.redo.length){toast('Нечего возвращать',1200);return;}it.rt.undo.push(snap(it));restore(it,it.rt.redo.pop());fixSel(it);save(it);refresh('all');}
 function fixSel(it){const n=pagesOf(it).length;S.si=Math.max(0,Math.min(S.si,n-1));const s=curSlide();S.osel=s?S.osel.filter(id=>s.objs.some(o=>o.id===id)):[];}
@@ -1739,6 +1842,7 @@ function enterEdit(o,ev,reattach){
   if(o.t==='shape'&&!o.text){o.text={anchor:o.tb?'t':'ctr',pad:[4,8,4,8],paras:[{al:o.tb?'l':'c',runs:[],esz:Math.round(it.deck.H/22),ec:o.fill?'#ffffff':it.deck.theme.fg,ef:it.deck.theme.font}]};}
   if(!reattach||!objEl(o.id)?.querySelector('.tx:not(.prompt)'))rerenderObjForEdit(o);
   const el=objEl(o.id);if(!el)return;
+  {const rt=el.closest('.sl');if(rt&&rt.classList.contains('offsl')){rt.classList.remove('offsl');const im=rt.querySelector(':scope>.offimg');if(im)im.remove();}}
   if(o.t==='table'){S.edit.root=el;el.querySelectorAll('td').forEach(td=>{td.contentEditable='true';td.style.outline='none';});const td=ev?document.elementFromPoint(ev.clientX,ev.clientY)?.closest('td'):el.querySelector('td');(td||el.querySelector('td'))?.focus();}
   else{const tx=el.querySelector('.tx');if(!tx)return;S.edit.root=tx;tx.contentEditable='true';el.style.zIndex=5;tx.focus();
     const sel=document.getSelection();
@@ -1786,7 +1890,8 @@ function commitEdit(){
     else if(o.text){o.text.paras=readParas(ed.root,o.text.paras);if(!o.text.paras.length)o.text.paras=[{al:'l',runs:[]}];if(o.tb){const el=objEl(o.id);const tx=el&&el.querySelector('.tx');if(tx)o.h=Math.max(20,Math.ceil(tx.scrollHeight));}}
   }
   savedRange=null;
-  if(snap(it)!==ed.before){pushUndo(it,ed.before);save(it);}
+  if(snap(it)!==ed.before){{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;}it.edited=1;pushUndo(it,ed.before);save(it);}
+  else{const sl=pagesOf(it)[S.si];if(sl&&sl.off&&!SH.on)setTimeout(renderCanvas,0);}
   refresh('all');
 }
 /* --- операции над объектами --- */
@@ -1965,7 +2070,7 @@ function renderThumbs(){
   if(!it){box.replaceChildren();return;}
   const arr=pagesOf(it);const cs=getComputedStyle(box);const avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-24-10;const W=Math.max(80,Math.min(280,Math.floor(avail||150))),Hm=Math.round(W*.75);box._thW=box.clientWidth;
   /* кэш миниатюр: вернулись к презентации — показываем готовые сразу */
-  const ck=`${W}|${(it.rt.undo||[]).length}|${arr.length}`;const C=(TH_CACHE.get(it.id)||{});const cache=C.k===ck?C.m:{};TH_CACHE.delete(it.id);TH_CACHE.set(it.id,{k:ck,m:cache});while(TH_CACHE.size>6)TH_CACHE.delete(TH_CACHE.keys().next().value);
+  const ck=`${W}|${(it.rt.undo||[]).length}|${arr.length}|${arr.filter(p=>p.off).length}|${OPT.office}`;const C=(TH_CACHE.get(it.id)||{});const cache=C.k===ck?C.m:{};TH_CACHE.delete(it.id);TH_CACHE.set(it.id,{k:ck,m:cache});while(TH_CACHE.size>6)TH_CACHE.delete(TH_CACHE.keys().next().value);
   const mountTh=(tb,i)=>{tb._m=1;if(cache[i]&&cache[i].pg){tb.replaceChildren(cache[i].pg);return;}mountPage(tb,it,i,{size:thumbSize(it,i,W,Hm)}).then(pg=>{if(pg)cache[i]={pg};});};
   thObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!e.target._m)mountTh(e.target,+e.target.closest('.tw').dataset.i);},{root:box,rootMargin:'600px'});
   const frag=document.createDocumentFragment();
@@ -2160,6 +2265,7 @@ if(!UI.brand1){UI.theme='pont';UI.brand1=1;try{localStorage.setItem('kafedra-ui'
 function setUiTheme(t){UI.theme=t;if(t==='color')document.documentElement.removeAttribute('data-ui');else document.documentElement.dataset.ui=t;try{localStorage.setItem('kafedra-ui',JSON.stringify(UI));}catch(e){}}
 setUiTheme(UI.theme);
 const OPT={chain:'black',end:true,plan:0,roles:{}};try{Object.assign(OPT,JSON.parse(localStorage.getItem('kafedra-opt')||'{}'));}catch(e){}
+if(OPT.office==null)OPT.office='auto';
 if(!['black','manual','splash'].includes(OPT.chain))OPT.chain='black';$('#oChain').value=OPT.chain;$('#oEnd').checked=OPT.end;$('#oPlan').value=OPT.plan;OPT.roles=OPT.roles||{};
 const saveOpt=()=>{OPT.chain=$('#oChain').value;OPT.end=$('#oEnd').checked;OPT.plan=+$('#oPlan').value||0;try{localStorage.setItem('kafedra-opt',JSON.stringify(OPT));}catch(e){}};
 ['oChain','oEnd','oPlan'].forEach(id=>$('#'+id).addEventListener('change',saveOpt));
@@ -2675,7 +2781,7 @@ async function addFiles(files){
       else if(ext==='pdf'||f.type==='application/pdf'){it={id:uid(),name,kind:'pdf',src:'pdf',bytes:buf,pages:[],rt:{}};await loadPdf(it);}
       else if(ext==='pptx'){const r=await parsePptx(buf);it={id:uid(),name,kind:'deck',src:'pptx',deck:r.deck,media:r.media,rt:{},orig:buf,pv:PARSE_VER,fname:f.name,fpath:(NAT&&NAT.pathOf&&NAT.pathOf(f))||null};}
       else{const r=await parseKeyx(buf);it={id:uid(),name,kind:'deck',src:'keyx',deck:r.deck,media:r.media,rt:{}};}
-      S.items.push(it);save(it);first=first||it;
+      S.items.push(it);save(it);first=first||it;if(it.src==='pptx')setTimeout(()=>officeQueue(it),800);
     }catch(e){console.error(e);if(String(e.message)==='KEY_NATIVE'){toast('Этот формат не открывается. Сохраните презентацию как PowerPoint (.pptx) или PDF.',6000);}else toast(`Не удалось открыть «${f.name}»: ${e.message||e}`,6000);}
   }
   if(first&&SH.on){rebuildShow();toast('Добавлено в плейлист показа',2000);return;}
@@ -3039,7 +3145,15 @@ function openSplash(){
   put();prev();
   box.querySelectorAll('input,select').forEach(i=>i.addEventListener(i.type==='text'?'input':'change',get));
   q('#spPick').addEventListener('click',()=>q('#spIn').click());
-  q('#spIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!/^(image|video)\//.test(f.type)){toast('Нужна картинка (PNG, JPG) или видео (MP4)');return;}if(SP.url)URL.revokeObjectURL(SP.url);SP.blob=f;SP.url=URL.createObjectURL(f);SP.ver++;KV.set('splash',f);put();prev();if(SH.on)applyBlank();});
+  q('#spIn').addEventListener('change',async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;
+    const isV=/^video\//.test(f.type)||VEXT.test(f.name);if(!/^image\//.test(f.type)&&!isV){toast('Нужна картинка (PNG, JPG) или видео');return;}
+    /* видео, которое окно не играет (HAP, DXV, ProRes, HEVC…), — перекодируем в H.264 встроенным ffmpeg */
+    if(isV&&NAT&&NAT.ff&&NAT.transcode){const pth=NAT.pathOf(f);let info=null;try{info=pth?await NAT.ff.probe(pth):null;}catch(_){}
+      if(info&&info.vcodec&&!canNativeV(info)){toast(`Готовлю заставку: ${info.vcodecLong||info.vcodec} → H.264…`,60000);const r=await NAT.transcode(pth);
+        if(!r||!r.ok){toast('Не удалось подготовить видео заставки: '+((r&&r.err)||''),7000);return;}const rd=await NAT.readFile(r.path);f=new File([rd.data],f.name.replace(/\.[^.]+$/,'')+(/webm$/.test(r.path)?'.webm':'.mp4'),{type:/webm$/.test(r.path)?'video/webm':'video/mp4'});toast('Заставка готова',2000);}}
+    if(SP.url)URL.revokeObjectURL(SP.url);SP.blob=f;SP.url=URL.createObjectURL(f);SP.ver++;KV.set('splash',f);
+    if(OPT.chain!=='splash'){OPT.chain='splash';const ch=$('#oChain');if(ch){ch.value='splash';ch.dispatchEvent(new Event('change'));}saveOpt();toast('Между презентациями теперь показывается заставка («Следующая презентация» → «Через заставку»)',4500);}
+    put();prev();if(SH.on)applyBlank();});
   q('#spClr').addEventListener('click',()=>{if(SP.url)URL.revokeObjectURL(SP.url);SP.blob=null;SP.url=null;SP.ver++;KV.set('splash',null);put();prev();if(SH.on)applyBlank();});
 }
 
@@ -3346,6 +3460,7 @@ async function preflight(){
     }catch(e){line(ul,'e','Ошибка проверки: '+esc(e.message||e));}
     prog();await new Promise(r=>setTimeout(r,0));
   }
+  if(SP.blob&&OPT.chain!=='splash'&&!OPT.sp.start){const ul=block('Заставка');line(ul,'w','Файл заставки загружен, но между презентациями будет '+(OPT.chain==='black'?'чёрный слайд':'сразу следующая презентация')+'. Чтобы показывалась заставка: «Показ слайдов» → «Следующая презентация» → «Через заставку».');}
   if(OPT.chain==='splash'||OPT.sp.start){const ul=block('Заставка');SP.blob?line(ul,'ok',`${/^video/.test(SP.blob.type)?'Видео':'Картинка'} заставки загружено`):line(ul,'w','Заставка включена, но файл не выбран — будет только фон и текст');}
   const sum=m.querySelector('#pfSum');m.querySelector('#pfBar').style.width='100%';
   sum.className='pfsum '+(nE?'e':nW?'w':'ok');sum.textContent=nE?`✕ Найдены ошибки: ${nE}${nW?` · замечаний: ${nW}`:''}`:nW?`! Можно показывать · замечаний: ${nW}`:'✓ Всё готово к показу';
@@ -3389,7 +3504,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.2';
+const PP_VERSION='1.1.3';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -3498,12 +3613,14 @@ function nativeOpts(c){
   d.innerHTML=`<h4>Горячая папка</h4><p class="mhint" style="max-width:620px">Положите файл в эту папку (презентацию, PDF, видео, картинку) — он сам появится в конце плейлиста, даже во время показа.</p>
   <div class="row"><button class="sm" id="hotPick" style="border:1px solid var(--line);padding:6px 12px">Выбрать папку…</button><span id="hotDir" style="color:var(--mut)">${OPT.hot.dir?esc(OPT.hot.dir):'папка не выбрана'}</span></div>
   <label class="lab"><input type="checkbox" id="hotOn"${OPT.hot.on?' checked':''}${OPT.hot.dir?'':' disabled'}> Следить за папкой</label>
+  <h4>Показ PPTX точно как в PowerPoint</h4>${NAT.officeHas?`<label class="lab"><input type="radio" name="offMode" value="auto"${OPT.office!=='off'?' checked':''}> Слайды рисует установленный PowerPoint — один в один (слайды с анимацией и видео рисует Power Pont)</label><label class="lab"><input type="radio" name="offMode" value="off"${OPT.office==='off'?' checked':''}> Всегда рисует Power Pont</label>`:'<p class="mhint">PowerPoint на этом компьютере не найден — слайды рисует Power Pont. Установите PowerPoint, и показ станет точно как в нём.</p>'}
   ${NAT.platform==='mac'?`<h4>Файлы Keynote</h4><label class="lab"><input type="radio" name="keyAs" value="pptx"${OPT.keyAs!=='pdf'?' checked':''}> Открывать как презентацию — можно править текст</label><label class="lab"><input type="radio" name="keyAs" value="pdf"${OPT.keyAs==='pdf'?' checked':''}> Открывать как PDF — точно как в Keynote, без правки</label><p class="mhint">Нужен установленный Keynote. При первом открытии Mac спросит разрешение — нажмите «ОК».</p>`:''}
   <h4>О программе</h4><p>Power Pont ${PP_VERSION} · <button class="sm" id="updBtn2" style="border:1px solid var(--line);padding:4px 10px">Проверить обновления</button></p>`;
   c.append(d);
   d.querySelector('#hotPick').addEventListener('click',async()=>{const p=await NAT.pickFolder();if(!p)return;OPT.hot.dir=p;OPT.hot.on=true;saveOpt();hotApply();d.querySelector('#hotDir').textContent=p;const hc=d.querySelector('#hotOn');hc.disabled=false;hc.checked=true;toast('Слежу за папкой',2000);});
   d.querySelector('#hotOn').addEventListener('change',e=>{OPT.hot.on=e.target.checked;saveOpt();hotApply();});
   d.querySelectorAll('[name=keyAs]').forEach(r=>r.addEventListener('change',()=>{OPT.keyAs=r.value;saveOpt();}));
+  d.querySelectorAll('[name=offMode]').forEach(r=>r.addEventListener('change',()=>{OPT.office=r.value;saveOpt();if(r.value!=='off')S.items.forEach(it=>{if(it.src==='pptx'&&!it.edited)officeQueue(it);});TH_CACHE.clear();refresh('all');}));
   d.querySelector('#updBtn2').addEventListener('click',()=>checkUpdate(true));
 }
 /* обновление: последний выпуск на GitHub */
