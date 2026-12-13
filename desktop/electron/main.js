@@ -367,6 +367,22 @@ ipcMain.handle("pp-displays", () => displaysForPage());
 ipcMain.on("pp-ndi-caps", (e) => { loadNdi(); e.returnValue = { ok: !!ndiLib, err: ndiErr }; });
 ipcMain.on("pp-ff", (e) => { e.returnValue = ffServer ? { ok: true, port: ffServer.port, token: ffServer.token, ffmpeg: FF } : { ok: false }; });
 ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
+/* Как PowerPoint: при запуске показа включаем второй экран в режиме «Расширить» (Win+P → Расширить).
+   Если экран всего один — команда ничего не меняет. Ждём, пока система добавит экран (до 6 с). */
+ipcMain.handle("pp-extend", async () => {
+  const before = screen.getAllDisplays().length;
+  if (process.platform !== "win32") return { ok: false, before, after: before, why: "only-windows" };
+  try {
+    const exe = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "DisplaySwitch.exe");
+    require("child_process").spawn(fs.existsSync(exe) ? exe : "DisplaySwitch.exe", ["/extend"], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+  } catch (e) { return { ok: false, before, after: before, why: String(e.message || e) }; }
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6000) {
+    await new Promise((r) => setTimeout(r, 300));
+    if (screen.getAllDisplays().length > before) { await new Promise((r) => setTimeout(r, 900)); break; }
+  }
+  return { ok: true, before, after: screen.getAllDisplays().length };
+});
 ipcMain.handle("pp-probe", async (e, file) => {
   const info = await FFP.probe(FF, file);
   if (!info.vcodec && !info.hasAudio) throw new Error("ffmpeg не узнал этот файл");

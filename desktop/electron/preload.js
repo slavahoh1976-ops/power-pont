@@ -23,6 +23,7 @@ const MAC = process.platform === "darwin";
 window.PP_NATIVE = {
   platform: MAC ? "mac" : "windows",
   version: ipcRenderer.sendSync("pp-version"),
+  extend: () => ipcRenderer.invoke("pp-extend"),
   // все кодеки: встроенный ffmpeg отдаёт кадры плееру (как в VLP)
   ff: ffc.ok ? { server: { port: ffc.port, token: ffc.token }, probe: async (p) => { const r = await ipcRenderer.invoke("pp-probe", p); if (r.thumb) r.thumb = ab(r.thumb); return r; } } : null,
   cacheWrite: (name, data) => ipcRenderer.invoke("pp-cache-write", String(name), data),
