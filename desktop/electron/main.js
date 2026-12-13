@@ -174,7 +174,7 @@ function createMain() {
     if (name.startsWith("pp_out_") && name !== "pp_out_aud") {
       // на дисплей: без рамки, скрыто — покажет placeOut ровно по дисплею
       return { action: "allow", overrideBrowserWindowOptions: { x: +f.left || 0, y: +f.top || 0, width: +f.width || 960, height: +f.height || 540, show: false, frame: false, resizable: false, movable: false,
-        minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: true, hasShadow: false, enableLargerThanScreen: true, alwaysOnTop: true,
+        minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, focusable: false, hasShadow: false, enableLargerThanScreen: true, alwaysOnTop: true,
         backgroundColor: "#000000", title: "Выход — " + APP_TITLE, webPreferences: web } };
     }
     if (name === "pp_out_aud") {
@@ -190,6 +190,8 @@ function createMain() {
     if (name === "pp_ndi") {
       startNdi(win, ndiPending || { name: "Power Pont", w: 1920, h: 1080, fps: 30 }); ndiPending = null;
     }
+    // окно выхода не забирает фокус: первое же нажатие в программе срабатывает сразу
+    if (name.startsWith("pp_out_") && name !== "pp_out_aud") { const back = () => { if (main && !main.isDestroyed() && !main.isFocused()) main.focus(); }; setTimeout(back, 60); setTimeout(back, 400); win.on("focus", () => setTimeout(back, 0)); }
   });
   main.on("closed", () => { for (const w of outs.values()) try { if (!w.isDestroyed()) w.close(); } catch (e) { /* закрыто */ } main = null; app.quit(); });
   main.loadFile(INDEX);
@@ -369,6 +371,44 @@ ipcMain.on("pp-ff", (e) => { e.returnValue = ffServer ? { ok: true, port: ffServ
 ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
 /* Как PowerPoint: при запуске показа включаем второй экран в режиме «Расширить» (Win+P → Расширить).
    Если экран всего один — команда ничего не меняет. Ждём, пока система добавит экран (до 6 с). */
+/* ---------- пульт с телефона по Wi-Fi: страница + состояние + команды; адрес с секретным ключом ---------- */
+const RM = { srv: null, port: 0, tok: "", state: { on: false }, img: null, imgAt: 0, imgVer: null, outName: null };
+function lanIPs() { const r = []; for (const [n, a] of Object.entries(require("os").networkInterfaces())) for (const i of a || []) if (i.family === "IPv4" && !i.internal && !/^169\.254\./.test(i.address)) r.push({ ip: i.address, nic: n }); r.sort((a, b) => (/^192\.168\./.test(b.ip) - /^192\.168\./.test(a.ip)) || (/wi-?fi|wlan|беспровод/i.test(b.nic) - /wi-?fi|wlan|беспровод/i.test(a.nic))); return r; }
+async function remoteSlide() {
+  const now = Date.now(); if (RM.img && RM.imgVer === RM.state.ver && now - RM.imgAt < 2000) return RM.img;
+  let w = RM.state.aud && outs.get(RM.state.aud); if (!w || w.isDestroyed()) w = main; if (!w || w.isDestroyed()) return null;
+  try { let im = await w.webContents.capturePage(); const sz = im.getSize(); if (sz.width > 960) im = im.resize({ width: 960 }); RM.img = im.toJPEG(70); RM.imgAt = now; RM.imgVer = RM.state.ver; return RM.img; } catch (e) { return RM.img; }
+}
+function remoteStart() {
+  if (RM.srv) return Promise.resolve(true);
+  RM.tok = RM.tok || require("crypto").randomBytes(5).toString("hex");
+  const page = fs.readFileSync(path.join(__dirname, "remote", "remote.html"));
+  RM.srv = require("http").createServer(async (req, res) => {
+    const u = new URL(req.url, "http://x"); const pre = "/r/" + RM.tok;
+    if (!u.pathname.startsWith(pre)) { res.writeHead(404); return res.end("Power Pont: неверный адрес пульта — отсканируйте QR-код заново"); }
+    const sub = u.pathname.slice(pre.length) || "/";
+    res.setHeader("Cache-Control", "no-store");
+    if (sub === "/" ) { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(page); }
+    if (sub === "/state") { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" }); return res.end(JSON.stringify(RM.state)); }
+    if (sub === "/slide.jpg") { const b = await remoteSlide(); if (!b) { res.writeHead(204); return res.end(); } res.writeHead(200, { "Content-Type": "image/jpeg" }); return res.end(b); }
+    if (sub === "/cmd" && req.method === "POST") { let body = ""; req.on("data", (d) => { body += d; if (body.length > 4000) req.destroy(); }); req.on("end", () => { try { const c = JSON.parse(body || "{}"); if (main && !main.isDestroyed()) main.webContents.send("pp-remote-cmd", { c: String(c.c || ""), v: c.v == null ? "" : String(c.v).slice(0, 200) }); } catch (e) {} res.writeHead(200); res.end("ok"); }); return; }
+    res.writeHead(404); res.end();
+  });
+  return new Promise((ok) => {
+    let p = 8790; const tryL = () => { RM.srv.once("error", () => { if (++p > 8810) { RM.srv = null; return ok(false); } tryL(); }); RM.srv.listen(p, "0.0.0.0", () => { RM.port = p; ok(true); }); }; tryL();
+  });
+}
+function remoteStop() { if (RM.srv) { try { RM.srv.close(); } catch (e) {} RM.srv = null; } }
+ipcMain.handle("pp-remote", async (e, on) => {
+  if (!on) { remoteStop(); return { ok: true, on: false }; }
+  const ok = await remoteStart(); if (!ok) return { ok: false, err: "не удалось открыть порт 8790–8810" };
+  const urls = lanIPs().map((i) => ({ url: `http://${i.ip}:${RM.port}/r/${RM.tok}/`, nic: i.nic }));
+  let qr = ""; try { if (urls[0]) qr = await require("qrcode").toString(urls[0].url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }); } catch (x) {}
+  return { ok: true, on: true, urls, qr };
+});
+ipcMain.handle("pp-remote-qr", async (e, url) => { try { return await require("qrcode").toString(url, { type: "svg", margin: 1 }); } catch (x) { return ""; } });
+ipcMain.on("pp-remote-state", (e, st) => { RM.state = st || { on: false }; });
+
 /* «Точно как в PowerPoint»: если PowerPoint установлен, он сам рисует слайды картинками.
    Windows — через COM (PowerShell), Mac — через AppleScript. Возвращает список PNG по порядку слайдов. */
 function officeHas() {
@@ -454,9 +494,12 @@ ipcMain.handle("pp-extend", async () => {
   const run = (exe, args) => new Promise((res) => { try { cp.execFile(exe, args, { windowsHide: true, timeout: 15000 }, (err, out, er) => res({ err: err && String(err.message || err), out: String(out || "").trim(), er: String(er || "").trim() })); } catch (e) { res({ err: String(e.message || e) }); } });
   const tried = [];
   // 1) SetDisplayConfig(SDC_APPLY | SDC_TOPOLOGY_EXTEND) — то же, что Win+P → «Расширить»
-  const ps = 'Add-Type -Namespace PP -Name D -MemberDefinition \'[DllImport("user32.dll")] public static extern int SetDisplayConfig(uint a, System.IntPtr b, uint c, System.IntPtr d, uint f);\'; [PP.D]::SetDisplayConfig(0,[System.IntPtr]::Zero,0,[System.IntPtr]::Zero,0x84)';
+  // сначала — сколько мониторов физически подключено (в режиме «Повторить» Windows показывает их как один экран)
+  const ps = '$n=@(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue).Count; Write-Output (\'N=\'+$n); if($n -eq 1){exit}; Add-Type -Namespace PP -Name D -MemberDefinition \'[DllImport("user32.dll")] public static extern int SetDisplayConfig(uint a, System.IntPtr b, uint c, System.IntPtr d, uint f);\'; Write-Output (\'R=\'+[PP.D]::SetDisplayConfig(0,[System.IntPtr]::Zero,0,[System.IntPtr]::Zero,0x84))';
   const r1 = await run(path.join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps]);
-  tried.push("SetDisplayConfig=" + (r1.out || r1.err || r1.er));
+  tried.push("SetDisplayConfig: " + (r1.out || r1.err || r1.er).replace(/\s+/g, " "));
+  const mons = +((r1.out.match(/N=(\d+)/) || [])[1] || 0);
+  if (mons === 1) return { ok: false, before, after: before, why: "one-monitor", monitors: mons, tried };
   if (await waitMore(4000)) return { ok: true, before, after: screen.getAllDisplays().length, how: "SetDisplayConfig", tried };
   // 2) DisplaySwitch: новые Windows 11 понимают цифру 3, старые — /extend
   const ds = fs.existsSync(path.join(sys, "DisplaySwitch.exe")) ? path.join(sys, "DisplaySwitch.exe") : "DisplaySwitch.exe";
@@ -529,7 +572,17 @@ function selftest(dir) {
       }
       out.ffOk = out.ff.filter((x) => x.made !== false).every((x) => x.ok) && out.ff.some((x) => x.ok);
       out.ndiOk = !out.ndiCaps.ok || (out.ndi && out.ndi.frames > 0);
-      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail);
+      step("remote");
+      try {
+        const okR = await remoteStart();
+        const get = (pp, method, body) => new Promise((r) => { const rq = require("http").request({ host: "127.0.0.1", port: RM.port, path: "/r/" + RM.tok + pp, method: method || "GET", headers: body ? { "Content-Type": "application/json" } : {} }, (res) => { let b = ""; res.on("data", (d) => { b += d; }); res.on("end", () => r({ code: res.statusCode, body: b })); }); rq.on("error", (e) => r({ code: 0, body: String(e) })); if (body) rq.write(body); rq.end(); });
+        const pg = await get("/"); const bad = await new Promise((r) => require("http").get({ host: "127.0.0.1", port: RM.port, path: "/r/wrong/state" }, (res) => r(res.statusCode)).on("error", () => r(0)));
+        const st = await get("/state"); const cm = await get("/cmd", "POST", JSON.stringify({ c: "msg", v: "Проверка" }));
+        out.remote = { started: okR, port: RM.port, page: pg.code === 200 && /Power Pont — пульт/.test(pg.body), wrongKey: bad, state: st.code, cmd: cm.code, ips: lanIPs().length };
+        out.remoteOk = !!(okR && out.remote.page && bad === 404 && st.code === 200 && cm.code === 200);
+        remoteStop();
+      } catch (e) { out.remote = { err: String(e) }; out.remoteOk = false; }
+      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail && out.remoteOk);
     } catch (e) { out.error = String(e && e.stack || e); }
     done();
   });

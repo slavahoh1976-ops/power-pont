@@ -187,6 +187,7 @@ svg{flex:none}
   <button id="qRedo" title="Вернуть (Ctrl+Y)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <button id="qStart" title="С начала (F5)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="m10 8 5 2.5-5 2.5z" fill="#fff"/><path d="M12 17v3"/></svg></button>
   <div class="ttl" id="docTitle">Power Pont</div>
+  <button id="uiMode" class="uimode" title="Режим «Оператор»: без ленты редактирования, крупные кнопки для площадки">🎛 Оператор</button>
   <button id="verBtn" class="verbtn"><span id="verTxt">v</span><i class="upd"></i></button>
   <button id="outBtn" class="outbtn" title="Видеовыход: экраны и NDI"><i class="dot"></i><span id="outLabel">Видеовыход: выкл</span></button>
   <button id="qPres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="4" width="13" height="10" rx="1"/><rect x="17" y="7" width="5" height="7" rx="1"/><path d="M8 14v4M5 18h6"/></svg>Режим докладчика</button>
@@ -204,6 +205,20 @@ svg{flex:none}
   <button class="tab ctx hide" data-tab="tbl">Макет таблицы</button>
   <button class="tab ctx hide" data-tab="media">Воспроизведение</button>
 </nav>
+<div class="opbar" id="opBar" hidden>
+  <button class="opb go" id="opStart" title="С начала (F5)"><b>▶</b>Показ<small>F5 · с начала</small></button>
+  <button class="opb" id="opCur" title="С текущего слайда (Shift+F5)"><b>▶▏</b>С текущего<small>Shift+F5</small></button>
+  <span class="opsep"></span>
+  <button class="opb" id="opSplash" title="Заставка на экранах зрителей"><b>🖼</b>Заставка<small id="opSpSt">выкл</small></button>
+  <button class="opb" id="opBlack" title="Чёрный экран у зрителей"><b>■</b>Чёрный<small id="opBkSt">выкл</small></button>
+  <span class="opsep"></span>
+  <button class="opb" id="opOuts" title="Экраны и что на них"><b>🖥</b>Выходы<small id="opOutSt">авто</small></button>
+  <button class="opb" id="opLay" title="Раскладка режима докладчика"><b>▦</b>Раскладка<small>докладчика</small></button>
+  <button class="opb" id="opRemote" title="Пульт с телефона по Wi-Fi"><b>📱</b>Пульт<small>с телефона</small></button>
+  <button class="opb" id="opCheck" title="Проверить все файлы"><b>✓</b>Проверка<small>перед показом</small></button>
+  <span class="opsep"></span>
+  <label class="optm">Время доклада<span><input type="number" id="opTm" min="0" max="600" step="1" placeholder="—"> мин</span><small id="opTmName"></small></label>
+</div>
 <div class="rib" id="rib">
   <!-- ГЛАВНАЯ -->
   <div class="pane on" data-pane="home">
@@ -344,7 +359,7 @@ svg{flex:none}
   </section>
 </div>
 <footer class="sbar">
-  <span id="sbPos">—</span><span id="sbKind"></span><span class="sp"></span><button id="sbVer" class="nat-only" title="Версия программы — проверить обновления">v</button>
+  <span id="sbPos">—</span><span id="sbKind"></span><span class="sp"></span><button id="sbVer" title="Версия программы — проверить обновления">v</button>
   <button id="sbNotes" title="Заметки">✎ Заметки</button>
   <button id="sbNormal" title="Обычный"><svg width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="13" height="11"/><path d="M4 .5v11"/></svg></button>
   <button id="sbSorter" title="Сортировщик слайдов"><svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor"><rect width="6" height="5"/><rect x="8" width="6" height="5"/><rect y="7" width="6" height="5"/><rect x="8" y="7" width="6" height="5"/></svg></button>
@@ -491,8 +506,26 @@ svg{flex:none}
 .outpop .dim{color:#9aa0ad;font-size:12.5px}.outpop .ohint{color:#9aa0ad;font-size:12.5px;margin:6px 0}
 .odisp{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin:2px 0}.odisp:hover{background:rgba(255,255,255,.06)}.odisp.main{cursor:default}.odisp.main:hover{background:none}.odisp.on{border-color:var(--acc)}
 .oscr{width:46px;height:28px;border:2px solid #9aa0ad;border-radius:4px;display:grid;place-items:center;font-weight:800;color:#9aa0ad;flex:none}.odisp.on .oscr{border-color:var(--acc);color:var(--acc)}
-.oinf{flex:1;min-width:0}.orole{margin:2px 0 8px 58px}.orole button{font-size:12px;padding:6px 4px}
-#thp{scrollbar-gutter:stable}.offsl>.sh{opacity:0}#bClearAll{margin-top:6px;width:100%;color:#c42b1c;border:1px solid rgba(196,43,28,.35);background:none;border-radius:6px;padding:5px;cursor:pointer}#bClearAll:hover{background:rgba(196,43,28,.08)}.rp{display:block;margin-top:4px;border:1px solid var(--acc,#c43e1c);color:var(--acc,#c43e1c);background:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
+.oinf{flex:1;min-width:0}.orole{margin:2px 0 8px 58px}.omode{margin:4px 0 2px}#scrM .omode button{border:1px solid var(--line);padding:6px}#scrM .omode button.on{background:var(--acc,#c43e1c);color:#fff}.orole button{font-size:12px;padding:6px 4px}
+#thp{scrollbar-gutter:stable}.rmw{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}.rmqr{background:#fff;padding:10px;border-radius:12px;border:1px solid var(--line)}.rmqr svg{width:100%;height:auto;display:block}.rmurl{display:flex;flex-direction:column;gap:4px;margin:8px 0}.rmurl code{font-size:12.5px;user-select:all}.rmurl small{color:var(--mut)}.otabs{display:flex;gap:4px;margin:-2px 0 6px;border-bottom:1px solid rgba(255,255,255,.1)}.otabs button{border:0;background:none;color:#9aa0ad;font:700 13px Manrope,sans-serif;padding:7px 12px;cursor:pointer;border-bottom:2px solid transparent}.otabs button.on{color:#fff;border-bottom-color:var(--acc)}.ondot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ddc84;vertical-align:middle}#outBody[data-tab=ndi] .osc{display:none}#outBody[data-tab=scr] .ondi{display:none}
+.uimode{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:16px;padding:5px 12px;font:700 12.5px Manrope,sans-serif;margin-right:8px;cursor:pointer;white-space:nowrap}.uimode:hover{background:rgba(255,255,255,.18)}
+body.opmode #tabs,body.opmode #rib{display:none!important}body.opmode .main{height:calc(100% - 48px - 118px - 28px)}
+.opbar{display:flex;align-items:stretch;gap:8px;margin:10px 12px;padding:10px 12px;height:96px;box-sizing:border-box;background:var(--panel,#fff);border-radius:16px;box-shadow:var(--sh);overflow-x:auto}
+.opb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:96px;border:1px solid var(--line,#e3e3e3);background:none;border-radius:12px;cursor:pointer;font:700 14px Manrope,sans-serif;color:inherit;padding:4px 10px}.opb b{font-size:20px;line-height:1}.opb small{font:500 11px Manrope,sans-serif;color:var(--mut,#888)}
+.opb:hover{background:rgba(127,127,127,.08)}.opb.go{background:linear-gradient(135deg,#ff7a3d,#ff3d6e);border:0;color:#fff;min-width:130px;font-size:16px}.opb.go small{color:rgba(255,255,255,.85)}.opb.act{background:#1b1e27;color:#fff;border-color:#1b1e27}.opb.act small{color:#ffd36b;font-weight:800}
+.opsep{width:1px;background:var(--line,#e3e3e3);margin:6px 2px}.optm{display:flex;flex-direction:column;justify-content:center;gap:3px;font:600 12px Manrope,sans-serif;color:var(--mut,#888);padding:0 6px}.optm span{display:flex;align-items:center;gap:6px;color:inherit}.optm input{width:70px;font:800 20px Manrope,sans-serif;border:1px solid var(--line,#ddd);border-radius:8px;padding:4px 6px}.optm small{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.opmode #plist>li{padding-top:8px;padding-bottom:8px}.hl{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.hc{max-width:100%;overflow:hidden;text-overflow:ellipsis;font:600 10.5px Manrope,sans-serif;border-radius:5px;padding:1px 5px;background:#eef0f4;color:#4a5063;cursor:help;white-space:nowrap}.hc.ok{background:#e3f6ea;color:#1c7c45}.hc.warn{background:#fff3d6;color:#8a5a00}.hc.err{background:#fde3e1;color:#b42318}.hc.wait{background:#e8eefc;color:#3550a0}
+#plist>li.onair{outline:2px solid #e5484d;outline-offset:-2px}.air{display:block;font:800 10.5px Manrope,sans-serif;color:#fff;background:#e5484d;border-radius:5px;padding:2px 6px;margin-bottom:3px;letter-spacing:.2px;max-width:100%;box-sizing:border-box;white-space:normal;line-height:1.3}.air.warn{background:#d99a00}.air.over{background:#8b0000}
+.spkpop{position:fixed;z-index:120;width:360px;background:#1b1e27;color:#e8e9ef;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.5);font:13px Manrope,sans-serif}
+.spkpop .sph{font-weight:800;margin-bottom:8px}.spkpop .sph small{font-weight:500;color:#9aa0ad}.spq{display:flex;flex-wrap:wrap;gap:6px}.spq button,.spc button,.spoff{border:1px solid rgba(255,255,255,.16);background:#2b2f3b;color:#fff;border-radius:7px;padding:7px 10px;cursor:pointer;font:600 13px Manrope,sans-serif}.spq button:hover{background:#ffd36b;color:#1b1e27}
+.spc{display:flex;gap:6px;margin-top:8px}.spc input{flex:1;border:1px solid rgba(255,255,255,.16);background:#13151c;color:#fff;border-radius:7px;padding:7px 9px;font:13px Manrope,sans-serif}.spoff{margin-top:8px;width:100%;background:#4a1d1d}
+.plTabs{display:flex;gap:6px;margin-bottom:12px}.plTabs button{border:1px solid var(--line);background:none;border-radius:8px;padding:7px 12px;cursor:pointer;color:inherit}.plTabs button.on{background:var(--acc,#c43e1c);border-color:var(--acc,#c43e1c);color:#fff}
+.plRow{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px}.plCanvas{position:relative;aspect-ratio:16/9;background:#1b1e27;border-radius:10px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(12,1fr);overflow:hidden;touch-action:none}
+.plCanvas>i{border-right:1px dashed rgba(255,255,255,.06);border-bottom:1px dashed rgba(255,255,255,.06)}
+.plB{position:absolute;box-sizing:border-box;padding:3px;cursor:grab}.plB>span{display:grid;place-items:center;height:100%;border-radius:8px;background:#2f3546;color:#e8e9ef;font:600 13px Manrope,sans-serif;text-align:center;border:2px solid #4a5268;box-sizing:border-box;padding:4px}
+.plB.k-cur>span{background:#3a2a26;border-color:#c43e1c}.plB.k-timer>span,.plB.k-clock>span{background:#23332b;border-color:#2fbf71}.plB.k-msg>span{background:#3b3420;border-color:#ffd36b}
+.plB:active{cursor:grabbing}.plDel{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.45);color:#fff;border-radius:5px;width:22px;height:22px;cursor:pointer;font-size:12px}.plRs{position:absolute;right:4px;bottom:4px;width:16px;height:16px;cursor:nwse-resize;border-right:3px solid #fff;border-bottom:3px solid #fff;border-radius:0 0 6px 0;opacity:.7}
+.plSide{display:flex;flex-direction:column;gap:5px}.plh{font-weight:700;font-size:12.5px;color:var(--mut);margin:6px 0 2px;text-transform:uppercase;letter-spacing:.5px}.plSide button{text-align:left;border:1px solid var(--line);background:none;border-radius:7px;padding:6px 10px;cursor:pointer;color:inherit;font-size:13px}.plSide button:hover{background:rgba(127,127,127,.12)}.plSide button:disabled{opacity:.5;cursor:default}.offsl>.sh{opacity:0}#bClearAll{margin-top:6px;width:100%;color:#c42b1c;border:1px solid rgba(196,43,28,.35);background:none;border-radius:6px;padding:5px;cursor:pointer}#bClearAll:hover{background:rgba(196,43,28,.08)}.rp{display:block;margin-top:4px;border:1px solid var(--acc,#c43e1c);color:var(--acc,#c43e1c);background:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
 .olink{border:0;background:none;color:var(--acc2);padding:2px 0 0;font-size:12px;cursor:pointer}.olink:hover{text-decoration:underline}
 .olive{font-size:10.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:5px;padding:2px 6px;letter-spacing:.4px}
 .oseg{display:flex;border-radius:6px;overflow:hidden;background:#2b2f3b}.oseg button{flex:1;border:0;background:none;color:#e8e9ef;padding:8px 4px;font-size:13px;cursor:pointer}.oseg button:hover{background:rgba(255,255,255,.07)}.oseg button.on{background:var(--acc);color:#fff;font-weight:700}
@@ -536,7 +569,8 @@ svg{flex:none}
 .pt1 button:hover{background:#3b3a39}
 .pt1 button.on{background:#c43e1c;border-color:#c43e1c}
 .pt1 .tm{font:700 var(--tmsz,56px)/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.5px;padding:2px 6px}
-#pres[data-tm="s"]{--tmsz:30px}#pres[data-tm="m"]{--tmsz:56px}#pres[data-tm="l"]{--tmsz:88px}
+#pres[data-tm="s"]{--tmsz:30px}
+#pTimer.ok{color:#3ddc84}#pres[data-tm="m"]{--tmsz:56px}#pres[data-tm="l"]{--tmsz:88px}
 #pTmSz{font-weight:700}
 .pt1 .tm.warn{color:#f0a65a}.pt1 .tm.over{color:#ff6b5b}
 #pBarW{position:absolute;left:0;right:0;bottom:0;height:8px;background:#2d2c2b;display:none}#pBarW.on{display:block}#pBar{display:block;height:100%;width:0;background:#2ea043;transition:width .5s linear}#pBar.warn{background:#f0a65a}#pBar.over{background:#ff6b5b}
@@ -649,7 +683,7 @@ svg{flex:none}
   <div id="sHud"><button data-k="prev" title="Назад">◀</button><button data-k="next" title="Дальше">▶</button><button data-k="pen" title="Перо (D)">✎</button><button data-k="laser" title="Указка (L)">◉</button><button data-k="grid" title="Все слайды (G)">▦</button><button data-k="nextfile" title="Следующая презентация (])">⏭</button><button data-k="black" title="Чёрный экран (B)">■</button><button data-k="splash" title="Заставка (Z)">◫</button><button data-k="media" class="hid" title="Видео: пуск/пауза (K)">⏯</button><button data-k="exit" title="Завершить (Esc)">✕</button></div></div>
 <div id="pres" hidden data-tm="m">
   <div class="pt1"><div id="pBarW"><i id="pBar"></i></div><span class="tm" id="pTimer">0:00:00</span><button id="pTmSz" title="Размер таймера">A±</button><button id="pPause">❚❚ Пауза</button><button id="pReset">↺ Сброс</button><span id="pPlan" style="color:#c8c6c4"></span>
-    <button id="pAdd" title="Добавить файл в плейлист, не останавливая показ">＋ Файл</button><button id="pFilmT" title="Карусель слайдов (C)">▤ Карусель</button><button id="pDisp">Параметры отображения ▾</button><button data-k="exit">Завершить показ</button><span class="clock" id="pClock"></span></div>
+    <button id="pLayB" title="Раскладка режима докладчика: какие блоки и где">▦ Раскладка</button><button id="pRmB" title="Пульт с телефона по Wi-Fi">📱 Пульт</button><button id="pMsgB" title="Сообщение спикеру на экран «Докладчик»">✉ Спикеру</button><button id="pAdd" title="Добавить файл в плейлист, не останавливая показ">＋ Файл</button><button id="pFilmT" title="Карусель слайдов (C)">▤ Карусель</button><button id="pDisp">Параметры отображения ▾</button><button data-k="exit">Завершить показ</button><span class="clock" id="pClock"></span></div>
   <div class="pmain">
     <div class="pcur"><div class="stage" id="pCur"></div>
       <div class="ptools"><button data-k="pen" title="Перо (D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button><button data-k="laser" title="Лазерная указка (L)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ff3b30"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ff3b30" opacity=".5"/></svg></button><button data-k="clear" title="Стереть рисунок (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 21h10M5 15l7-11 7 7-7 7z"/></svg></button><button data-k="grid" title="Все слайды (G)"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button><button data-k="black" title="Чёрный экран (B)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" fill="currentColor"/></svg></button><button data-k="splash" title="Заставка (Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="13" rx="2"/><circle cx="12" cy="10.5" r="2.5" fill="currentColor"/><path d="M8 15h8"/></svg></button></div>
@@ -754,7 +788,7 @@ const DB={db:null,
 };
 const dirty=new Set();let saveT;
 /* версия разборщика PPTX: выросла — презентации перечитываются из исходного файла, чтобы исправления сразу работали */
-const PARSE_VER=5;
+const PARSE_VER=6;
 async function reparseItem(it,ask){
   let buf=it.orig||null;
   if(!buf&&NAT&&it.fpath){try{if(await NAT.exists(it.fpath))buf=(await NAT.readFile(it.fpath)).data;}catch(e){}}
@@ -951,9 +985,9 @@ async function parsePptx(buf){
   D.W=Math.round(+at(sz,'cx')/EMU)||960;D.H=Math.round(+at(sz,'cy')/EMU)||540;D.defTx=k1(root,'defaultTextStyle');
   const slides=[];let n=0,theme=null;
   for(const s of kids(k1(root,'sldIdLst'),'sldId')){const r=pres.rels[rid(s,'id')];if(!r||!r.target)continue;n++;const sl=await loadSlide(D,r.target,n);slides.push(sl.model);theme=theme||sl.theme;}
-  await bakeDeckFx(slides,D);
+  await bakeDeckFx(slides,D);const unk=D.unk?[...D.unk]:[];
   const media={};for(const k in D.media)if(D.media[k])media[k]=D.media[k];
-  return {deck:{W:D.W,H:D.H,theme:theme||clone(THEMES[0]),slides},media};
+  return {deck:{W:D.W,H:D.H,theme:theme||clone(THEMES[0]),slides,unk},media};
 }
 async function loadSlide(D,path,num){
   const sl=await part(D,path);
@@ -1187,6 +1221,7 @@ function spObj(sp,P,tf){
   const prst=geo&&geo.localName==='prstGeom'?at(geo,'prst'):null;
   if(sp.localName==='cxnSp'||(prst&&LINES.test(prst))){o.t='line';delete o.fill;return o.ln?o:null;}
   if(geo&&geo.localName==='custGeom'){o.geo='custom';o.pts=custCmds(geo,g.cx,g.cy);}else o.geo=prst||'rect';
+  if(prst&&!POLY[prst]&&!PRESET_GEN[prst]&&!/^(rect|roundRect|ellipse|line|textNoShape|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(prst)){(P.D.unk=P.D.unk||new Set()).add(prst);}
   if(prst&&!POLY[prst]&&PRESET_GEN[prst]){const r=PRESET_GEN.__cmds(prst,o.w,o.h,presetAdj(geo));if(r){o.geo='custom';o.pts=r.pts;o.prst=prst;if(r.open){o.open=1;o.fill=null;}if(r.eo)o.eo=1;}}
   if(prst==='roundRect'){const gd=kp(geo,'avLst','gd');o.adj=gd?+String(at(gd,'fmla')).split(' ')[1]:16667;}
   if(at(kp([...sp.children].find(c=>c.localName.startsWith('nv')),'cNvSpPr'),'txBox')==='1')o.tb=1;
@@ -2020,7 +2055,7 @@ function unitStr(D){const u=D.unit||'px';if(u==='px')return `${Math.round(D.W)}�
 function updUI(){
   const it=curItem();const deck=it&&it.kind==='deck',pdf=it&&it.kind==='pdf';
   const arr=pagesOf(it);const p=arr[S.si];const sel=selObjs();
-  $('#docTitle').textContent=it?`${it.name} — Power Pont`:'Power Pont';
+  $('#docTitle').textContent=it?`${it.name.replace(/ — Power Pont$/,'')} — Power Pont`:'Power Pont';
   $('#sbPos').textContent=it?`${deck?'Слайд':'Страница'} ${S.si+1} из ${arr.length}`:'—';
   $('#sbKind').textContent=it?(deck?`${unitStr(it.deck)} · `:'')+({pptx:'PowerPoint',keyx:'Презентация',pdf:'PDF',new:'Новая презентация',pdfconv:'Слайды из PDF',video:'Видео',audio:'Звук',img:'Картинка',web:'Сайт'}[it.src]||'')+(p&&p.skip?' · скрытый слайд':''):'';
   const n=$('#notes');if(document.activeElement!==n)n.value=p?p.notes||'':'';n.disabled=!p;
@@ -2104,6 +2139,27 @@ function renderSorter(){
 }
 function setView(v){if(S.edit)commitEdit();S.view=v;renderCanvas();}
 /* --- плейлист --- */
+/* ===== значки готовности презентации: оператор видит проблему до выхода докладчика ===== */
+const FONT_OK=new Map();
+function fontHas(f){f=String(f||'').replace(/"/g,'').trim();if(!f)return true;if(FONT_OK.has(f))return FONT_OK.get(f);const c=document.createElement('canvas').getContext('2d');const t='Ширина WMwmИЖ 0123';let ok=false;
+  for(const g of ['monospace','serif','sans-serif']){c.font=`40px ${g}`;const a=c.measureText(t).width;c.font=`40px "${f}",${g}`;if(Math.abs(c.measureText(t).width-a)>0.5){ok=true;break;}}
+  if(!ok){const base=f.replace(FW_RE,'');if(base!==f)ok=fontHas(base);}FONT_OK.set(f,ok);return ok;}
+async function healthOf(it){
+  const H=[];if(it.kind!=='deck'||!it.deck)return H;const sl=it.deck.slides;
+  if(it.src==='pptx'){const n=sl.filter(s=>s.off).length;if(n)H.push({k:'ok',t:n===sl.length?'✓ Как в PowerPoint':`✓ PowerPoint ${n}/${sl.length}`,h:'Эти слайды нарисовал установленный PowerPoint — показ один в один'});
+    else if(NAT&&NAT.officeHas&&OPT.office!=='off'&&it.offv!==PARSE_VER)H.push({k:'wait',t:'⏳ PowerPoint рисует…',h:'PowerPoint готовит слайды в фоне'});}
+  const fonts=new Set();for(const s of sl)for(const o of s.objs||[]){const ps=o.text?o.text.paras:o.t==='table'?(o.rows||[]).flatMap(r=>r.cells.flatMap(c=>c.text?c.text.paras:[])):[];for(const p of ps)for(const r of p.runs||[])if(r.f)fonts.add(r.f);}
+  const miss=[...fonts].filter(f=>!fontHas(f));const allOff=it.src==='pptx'&&sl.every(s=>s.off);
+  if(miss.length&&!allOff)H.push({k:'warn',t:`⚠ Нет шрифта: ${miss.slice(0,2).join(', ')}${miss.length>2?' и ещё '+(miss.length-2):''}`,h:'Шрифт не установлен на этом компьютере — текст будет другим шрифтом. Установите шрифт или включите показ через PowerPoint.'});
+  let vm=0,vb=0;for(const s of sl)for(const o of s.objs||[]){if((o.t==='video'||o.t==='audio')){if(o.miss)vm++;else if(o.ff){if(!NAT||!NAT.ff)vb++;else if(o.fpath&&!(await NAT.exists(o.fpath)))vm++;}}}
+  if(vm)H.push({k:'err',t:`✕ Видео не найдено: ${vm}`,h:'Файл видео не встроен в презентацию или перемещён'});
+  if(vb)H.push({k:'warn',t:`⚠ Видео ${vb} — только в настольной версии`,h:'Кодек HAP/DXV/ProRes и т. п. играет встроенный движок настольной версии'});
+  if(it.deck.unk&&it.deck.unk.length&&!allOff)H.push({k:'warn',t:'⚠ Сложная фигура',h:'Фигуры, которые Power Pont рисует приближённо: '+it.deck.unk.join(', ')+'. Проверьте слайд или включите показ через PowerPoint.'});
+  return H;
+}
+function healthChips(it,li){const key=(it.rt.undo||[]).length+'|'+(it.deck?it.deck.slides.filter(s=>s.off).length:0)+'|'+it.offv;
+  const draw=H=>{let d=li.querySelector('.hl');if(!d){d=document.createElement('div');d.className='hl';li.querySelector('.m')?.after(d);}d.innerHTML=H.map(h=>`<span class="hc ${h.k}" title="${esc(h.h)}">${esc(h.t)}</span>`).join('');};
+  if(it.rt.hk===key&&it.rt.health){draw(it.rt.health);return;}healthOf(it).then(H=>{it.rt.hk=key;it.rt.health=H;if(li.isConnected)draw(H);}).catch(()=>{});}
 function renderList(){
   const ol=$('#plist');ol.replaceChildren();
   S.items.forEach((it,ii)=>{
@@ -2113,6 +2169,7 @@ function renderList(){
     li.addEventListener('click',e=>{if(e.target.closest('.x'))return;if(S.sel!==it.id){if(S.edit)commitEdit();S.sel=it.id;S.si=0;S.osel=[];S.tool='none';refresh('all');if(it.kind==='pdf')setTab('pdf');}});
     li.addEventListener('dblclick',()=>{S.sel=it.id;S.si=0;refresh('all');startShow('cur','auto');});
     li.querySelector('.x').addEventListener('click',()=>removeItem(it));
+    healthChips(it,li);
     {const rb=li.querySelector('.rp');if(rb)rb.addEventListener('click',e=>{e.stopPropagation();reparseItem(it,true);});}
     li.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/x-item',String(ii));});
     li.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/x-item')){e.preventDefault();li.classList.add('dragover');}});
@@ -2265,12 +2322,12 @@ if(!UI.brand1){UI.theme='pont';UI.brand1=1;try{localStorage.setItem('kafedra-ui'
 function setUiTheme(t){UI.theme=t;if(t==='color')document.documentElement.removeAttribute('data-ui');else document.documentElement.dataset.ui=t;try{localStorage.setItem('kafedra-ui',JSON.stringify(UI));}catch(e){}}
 setUiTheme(UI.theme);
 const OPT={chain:'black',end:true,plan:0,roles:{}};try{Object.assign(OPT,JSON.parse(localStorage.getItem('kafedra-opt')||'{}'));}catch(e){}
-if(OPT.office==null)OPT.office='auto';
+if(OPT.office==null)OPT.office='auto';if(OPT.outMode==null)OPT.outMode='auto';
 if(!['black','manual','splash'].includes(OPT.chain))OPT.chain='black';$('#oChain').value=OPT.chain;$('#oEnd').checked=OPT.end;$('#oPlan').value=OPT.plan;OPT.roles=OPT.roles||{};
 const saveOpt=()=>{OPT.chain=$('#oChain').value;OPT.end=$('#oEnd').checked;OPT.plan=+$('#oPlan').value||0;try{localStorage.setItem('kafedra-opt',JSON.stringify(OPT));}catch(e){}};
 ['oChain','oEnd','oPlan'].forEach(id=>$('#'+id).addEventListener('change',saveOpt));
 $('#oPlan').addEventListener('input',saveOpt);
-$('#sOut').addEventListener('click',()=>openScrM());$('#bClearAll').addEventListener('click',clearAll);$('#scrX').addEventListener('click',()=>$('#scrM').hidden=true);$('#scrM').addEventListener('click',e=>{if(e.target.id==='scrM')e.target.hidden=true;});
+$('#sOut').addEventListener('click',()=>openScrM());$('#bClearAll').addEventListener('click',clearAll);$('#pLayB').addEventListener('click',openPlayEd);$('#pRmB').addEventListener('click',openRemote);$('#pMsgB').addEventListener('click',speakerMsg);$('#scrX').addEventListener('click',()=>$('#scrM').hidden=true);$('#scrM').addEventListener('click',e=>{if(e.target.id==='scrM')e.target.hidden=true;});
 /* строка состояния */
 $('#sbNormal').addEventListener('click',()=>setView('normal'));$('#sbSorter').addEventListener('click',()=>setView('sorter'));$('#sbShow').addEventListener('click',()=>startShow('cur','auto'));
 $('#sbNotes').addEventListener('click',()=>{$('#notesBox').hidden=!$('#notesBox').hidden;renderCanvas();});
@@ -2471,7 +2528,16 @@ let OUTS=[],screensD=null;
 const scrKey=x=>`${x.label||''}|${x.left},${x.top}|${x.width}x${x.height}`;
 const scrName=(x,i)=>x.label||('Экран '+(i+1));
 function scrList(){if(!screensD)return[];return [...screensD.screens].sort((a,b)=>a.left-b.left||a.top-b.top);}
-function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';const r=OPT.roles[scrKey(x)];if(r)return r;return 'aud';}
+/* роли экранов по умолчанию, как вы просили: монитор программы — докладчик (администратор),
+   второй выход — слайды для зрителей, третий и дальше — копия режима докладчика (спикер) */
+let ROLE_OVR={};
+function extScreens(){return screensD?scrList().filter(q=>q!==screensD.currentScreen):[];}
+const autoRole=x=>extScreens().indexOf(x)===0?'aud':'mir';
+function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';const k=scrKey(x);if(ROLE_OVR[k])return ROLE_OVR[k];if(OPT.outMode!=='manual')return autoRole(x);const r=OPT.roles[k];if(r)return r;return autoRole(x);}
+/* выбор роли вручную: из «Авто» переходим во «Вручную», остальные экраны сохраняют то, что у них было */
+function setRole(k,r){if(OPT.outMode!=='manual'){for(const x of extScreens())OPT.roles[scrKey(x)]=autoRole(x);OPT.outMode='manual';}OPT.roles[k]=r;saveOpt();}
+function outModeSeg(){return `<div class="oseg wide omode">${[['auto','Авто'],['manual','Вручную']].map(([k,n])=>`<button data-om="${k}" class="${(OPT.outMode==='manual'?'manual':'auto')===k?'on':''}">${n}</button>`).join('')}</div><p class="ohint">${OPT.outMode==='manual'?'Для каждого экрана — что вы выбрали ниже.':'Монитор программы — режим докладчика, второй выход — слайды, третий и дальше — копия докладчика для спикера.'}</p>`;}
+function outModeBind(B,after){B.querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{OPT.outMode=b.dataset.om;saveOpt();updOutInfo();if(OUTL||SH.on){closeScreens();openOutputs();setTimeout(refreshOuts,250);}after();}));}
 function outSummary(){if(!screensD||screensD.screens.length<2)return 'Один экран: окно зрителей откроется отдельно — перетащите его на проектор';const L=scrList();const n=r=>L.map((x,i)=>screenRole(x)===r?scrName(x,i):null).filter(Boolean);const a=n('aud'),m=n('mir');return `Зрители: ${a.length?a.join(', '):'—'}${m.length?` · Докладчик: ${m.join(', ')}`:''}`;}
 function updOutInfo(){const e=$('#sOutInfo');if(e)e.textContent=screensD?outSummary():'Нажмите «Выходы», чтобы найти экраны';}
 async function detectScreens(ask){
@@ -2491,7 +2557,7 @@ function openOut(role,x,op){
   try{
     const f=op&&op.feat||(x?`popup=yes,left=${x.availLeft},top=${x.availTop},width=${x.availWidth},height=${x.availHeight}`:'popup=yes,width=1024,height=600,left=60,top=60');
     const nm=op&&op.name||'pp_out_'+(x?scrKey(x).replace(/\W/g,'_'):'aud');const w=window.open('',nm,f);if(!w)return null;
-    const d=w.document;d.open();d.write(role==='mir'?MIR_HTML:AUD_HTML);d.close();d.getElementById('css').textContent=SHARED_CSS;
+    const d=w.document;d.open();d.write(role==='mir'?MIR_HTML:AUD_HTML);d.close();d.getElementById('css').textContent=SHARED_CSS;if(role==='mir')mirBuild(d);
     const o={w,role,s:x,d,ndi:!!(op&&op.ndi),nm};
     if(NAT){const h=d.getElementById('hint');if(h)h.remove();if(x&&!o.ndi&&NAT.place)NAT.place(nm,{x:x.left,y:x.top,width:x.width,height:x.height});}
     if(role==='aud'){o.stage=d.getElementById('st');o.blank=d.getElementById('bl');}
@@ -2524,24 +2590,26 @@ function mirOuts(){return OUTS.filter(o=>o.role==='mir'&&alive(o));}
 function audOk(){return audOuts().length>0;}
 function closeAud(){OUTS.forEach(o=>{try{if(o.w&&!o.w.closed)o.w.close();}catch(e){}});OUTS=[];}
 function buildSeq(){const out=[];S.items.forEach((it,ii)=>pagesOf(it).forEach((p,pi)=>{if(!p.skip)out.push([ii,pi]);}));return out;}
-function autoMode(){const L=screensD?scrList():[];return L.length>1&&L.some(x=>{const r=screenRole(x);return r==='aud'||r==='mir';})?'presenter':'single';}
+function autoMode(){const L=screensD?scrList():[];return L.length>1?'presenter':'single';}
 async function startShow(from,mode){
   if(S.edit)commitEdit();closePop();
   if(SH.on){if(mode!=='auto'&&mode!==SH.mode)switchMode(mode);return;}
   if(NAT){try{await detectScreens(false);}catch(e){}}
-  if(NAT&&NAT.extend&&NAT.platform==='windows'&&OPT.autoExt!==false&&!NAT.selftest){try{if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();console.log('extend',r);if(r&&r.after>r.before){await detectScreens(false);await new Promise(q=>setTimeout(q,300));toast('Второй экран включён в режиме «Расширить»',2500);}else toast('Второй экран не найден — проверьте, что проектор или монитор подключён и включён. Показ идёт на этом экране.',6000);}}catch(e){console.warn('extend',e);}}
+  if(NAT&&NAT.extend&&NAT.platform==='windows'&&!NAT.selftest){try{if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();console.log('extend',r);if(r&&r.after>r.before){await detectScreens(false);await new Promise(q=>setTimeout(q,300));toast('Второй экран включён в режиме «Расширить»',2500);}else toast(r&&r.why==='one-monitor'?'Проектор не подключён — показ на этом экране':'Второй экран не включился — проверьте, что проектор или монитор подключён и включён. Показ идёт на этом экране.',r&&r.why==='one-monitor'?2500:6000);}}catch(e){console.warn('extend',e);}}
   /* как PowerPoint: есть расширенный экран — здесь режим докладчика, там презентация; экран один — обычный показ */
   if(mode==='auto')mode=autoMode();
+  /* в любом случае слайды для зрителей идут на второй выход — даже если выходы выключены или для экрана стояло «Выкл» */
+  ROLE_OVR={};if(mode==='presenter'){const E=extScreens();if(E.length&&!E.some(x=>screenRole(x)==='aud')){const k=scrKey(E[0]);ROLE_OVR[k]='aud';toast(`Слайды для зрителей — на «${scrName(E[0],scrList().indexOf(E[0]))}»`,3000);}}
   SH.seq=buildSeq();if(!SH.seq.length){toast('Нечего показывать — добавьте файлы');return;}
   let pos=0;if(from==='cur'){const ii=S.items.findIndex(i=>i.id===S.sel);pos=SH.seq.findIndex(([a,b])=>a===ii&&b>=S.si);if(pos<0)pos=SH.seq.findIndex(([a])=>a>=ii);if(pos<0)pos=0;}
   Object.assign(SH,{ft:{},curFile:null,fstart:null,gap:false,on:true,mode,pos,blank:OPT.sp&&OPT.sp.start?'splash':null,laser:false,ms:{},mm:{},sl:{},step:0,entry:true,spOn:false,spEnd:0,sndBlocked:false,pen:false,ink:{},w:{},acc:0,run:performance.now(),num:''});
   if(mode==='single'){$('#show').hidden=false;const t=screensD&&screensD.screens.length>1?scrList().find(x=>screenRole(x)==='aud'):null;(t?document.documentElement.requestFullscreen({screen:t}):document.documentElement.requestFullscreen())?.catch?.(()=>{});}
-  else{$('#pres').hidden=false;if(NAT)document.documentElement.requestFullscreen?.().catch(()=>{});if(screensD===null&&'getScreenDetails' in window){await detectScreens(false);}const ok=openOutputs();if(!ok)showMsg('Окна выходов не открылись: в окне просмотра Claude всплывающие окна запрещены. Откройте скачанный HTML в Chrome — там выходы сами встанут на свои экраны. Сейчас можно репетировать.');}
+  else{$('#pres').hidden=false;applyPresLayout();if(NAT)document.documentElement.requestFullscreen?.().catch(()=>{});if(screensD===null&&'getScreenDetails' in window){await detectScreens(false);}const ok=openOutputs();if(!ok)showMsg('Окна выходов не открылись: в окне просмотра Claude всплывающие окна запрещены. Откройте скачанный HTML в Chrome — там выходы сами встанут на свои экраны. Сейчас можно репетировать.');}
   if(mode==='presenter')buildFilm();
   syncBtns();paintShow(false);tick();bgStart();gClick(true);
 }
-function switchMode(m){if(m===SH.mode)return;if(m==='presenter'){$('#show').hidden=true;$('#pres').hidden=false;setTimeout(buildFilm,0);if(!openAud())showMsg('Окно зрителей не открылось — в просмотре Claude всплывающие окна запрещены.');}else{$('#pres').hidden=true;$('#show').hidden=false;closeAud();document.documentElement.requestFullscreen?.().catch(()=>{});}SH.mode=m;SH.w={};paintShow(false);}
-function endShow(){if(!SH.on)return;SH.on=false;bgStop();gClick(false);ffKill();document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!OUTL)closeScreens();setTimeout(()=>{prevKey='';refreshOuts();},80);SH.w={};SH.ink={};refresh('all');}
+function switchMode(m){if(m===SH.mode)return;if(m==='presenter'){$('#show').hidden=true;$('#pres').hidden=false;applyPresLayout();setTimeout(buildFilm,0);if(!openAud())showMsg('Окно зрителей не открылось — в просмотре Claude всплывающие окна запрещены.');}else{$('#pres').hidden=true;$('#show').hidden=false;closeAud();document.documentElement.requestFullscreen?.().catch(()=>{});}SH.mode=m;SH.w={};paintShow(false);}
+function endShow(){if(!SH.on)return;SH.on=false;ROLE_OVR={};bgStop();gClick(false);ffKill();document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!OUTL)closeScreens();setTimeout(()=>{prevKey='';refreshOuts();},80);SH.w={};SH.ink={};refresh('all');}
 function showMsg(t,html){const m=$('#pMsg');if(html)m.innerHTML=t;else m.textContent=t;m.classList.add('on');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('on'),10000);const b=m.querySelector('#msgAud');if(b)b.addEventListener('click',()=>{m.classList.remove('on');openOutputs();paintShow(false);});}
 function curPage(){const c=SH.seq[SH.pos];return c?[S.items[c[0]],c[1],c[0]]:[null,0,-1];}
 async function paintShow(anim=true){
@@ -2673,7 +2741,7 @@ $('#nEdit').addEventListener('click',()=>{const n=$('#pNotes');if(n.contentEdita
 function fmt(ms){const s=Math.floor(Math.abs(ms)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=String(s%60).padStart(2,'0');return (ms<0?'−':'')+`${h}:${String(m).padStart(2,'0')}:${ss}`;}
 function tick(){if(!SH.on)return;setTimeout(()=>mirOuts().forEach(o=>{o.tm.textContent=$('#pTimer').textContent;o.tm.className=$('#pTimer').className.replace('tm','').trim();o.ck.textContent=$('#pClock').textContent;o.pos.textContent=$('#pPos').textContent;}),0);const d=new Date();$('#pClock').textContent=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const el=SH.acc+(SH.run?performance.now()-SH.run:0);const t=$('#pTimer');
   const [it]=curPage();const lim=tmLim(it);const bw=$('#pBarW'),bar=$('#pBar');
-  const show=(left,total,used,warnMs,label)=>{t.textContent=fmt(left);const st=left<0?' over':left<=warnMs?' warn':'';t.className='tm'+st;bw.classList.add('on');bar.style.width=Math.min(100,used/total*100)+'%';bar.className=st.trim();$('#pPlan').textContent=label;};
+  const show=(left,total,used,warnMs,label)=>{t.textContent=fmt(left);const st=left<0?' over':left<=warnMs?' warn':' ok';t.className='tm'+st;bw.classList.add('on');bar.style.width=Math.min(100,used/total*100)+'%';bar.className=st.trim();$('#pPlan').textContent=label;};
   if(lim>0){const fe=fileEl();show(lim-fe,lim,fe,(it.timer.w??2)*60000,`осталось на «${it.name}» · прошло ${fmtM(fe)} из ${fmtM(lim)}${S.items.length>1?` · весь показ ${fmt(el)}`:''}`);}
   else if(OPT.plan>0){const tot=OPT.plan*60000;show(tot-el,tot,el,120000,`весь показ: прошло ${fmt(el)} из ${OPT.plan} мин`);}
   else{t.textContent=fmt(el);t.className='tm';bw.classList.remove('on');$('#pPlan').textContent='';}}
@@ -3504,7 +3572,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.3';
+const PP_VERSION='1.1.4';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -3642,7 +3710,8 @@ async function checkUpdate(loud){
       catch(err){e.target.disabled=false;e.target.textContent='Обновить';toast('Обновление не удалось: '+(err.message||err),7000);}});
   }catch(e){if(loud)toast('Не удалось проверить обновления: '+(e.message||e),5000);}
 }
-if(NAT){setTimeout(()=>checkUpdate(false),8000);$('#sbVer').textContent='Power Pont '+PP_VERSION;$('#sbVer').addEventListener('click',()=>checkUpdate(true));}
+$('#sbVer').textContent='Power Pont '+PP_VERSION;
+if(NAT){setTimeout(()=>checkUpdate(false),8000);$('#sbVer').addEventListener('click',()=>checkUpdate(true));}
 
 /* ================= ВСЕ КОДЕКИ (настольная версия): видео через встроенный ffmpeg, как в VLP ================= */
 const FFN={ok:!!(NAT&&NAT.ff)};
@@ -3780,6 +3849,7 @@ function renderOutM(){
     h+=`<div class="odisp${on?' on':''}" data-win="1" title="${on?'Нажмите, чтобы выключить':'Открыть окно зрителей'}"><div class="oscr">↗</div><div class="oinf"><div>Отдельное окно зрителей</div><div class="dim">перетащите его на проектор и нажмите клавишу кликера</div></div>${on?'<span class="olive">ВЫХОД</span>':''}</div>`;
     h+=`<p class="ohint">${'getScreenDetails' in window?'Нажмите «Найти экраны» и разрешите «Управление окнами» — тогда выход сам встанет на нужный экран.':'Список экранов есть в настольной версии Power Pont.'}</p>${'getScreenDetails' in window?'<div class="orow"><button class="obtn" id="oDet">Найти экраны</button></div>':''}`;
   }else{
+    h+=outModeSeg();
     L.forEach((x,i)=>{const r=screenRole(x);const o=OUTS.find(o=>alive(o)&&o.s===x);const [W,H]=px(x);const main=r==='main';const d=x.devicePixelRatio||1;
       h+=`<div class="odisp${o?' on':''}${main?' main':''}" data-k="${esc(scrKey(x))}"><div class="oscr">${i+1}</div><div class="oinf"><div>${esc(scrName(x,i))}${x.isPrimary?' (основной)':''}${o?` <span class="olive">${o.role==='mir'?'ДОКЛАДЧИК':'ВЫХОД'}</span>`:''}</div><div class="dim">${W}×${H}${d!==1?' · масштаб '+Math.round(d*100)+'%':''}${x.hz?' · '+Math.round(x.hz)+' Гц':''}</div>${main?'<div class="dim">здесь окно программы — режим докладчика</div>':''}</div></div>`;
       if(!main)h+=`<div class="oseg orole" data-k="${esc(scrKey(x))}">${[['aud','Главный экран'],['mir','Режим докладчика'],['off','Ничего']].map(([k,n])=>`<button data-r="${k}" class="${r===k?'on':''}">${n}</button>`).join('')}</div>`;});
@@ -3791,12 +3861,14 @@ function renderOutM(){
     h+=`<div class="oexact"><div class="oexg"><div class="oext">Размер</div>${ni('w','Ш')}${ni('h','В')}</div><div class="oexg"><div class="oext">Позиция от левого верхнего угла</div>${ni('x','X')}${ni('y','Y')}</div></div><p class="ohint">В пикселях экрана (${dw}×${dh}). Картинка растягивается точно в этот прямоугольник.</p><div class="orow"><button class="obtn" id="oFull">Во весь экран</button></div>`;}
   const live=OUTS.some(o=>alive(o)&&!o.ndi);const any=live||(ndiSt&&ndiSt.on);const blk=SH.on?SH.blank==='black':OBLK;
   h+=`<div class="orow"><button class="obtn${blk?' danger':''}" id="oBlk"${any?'':' disabled'}>■ ${blk?'Убрать чёрный':'Затемнить'}</button><button class="obtn${OTEST?' danger':''}" id="oTest"${any?'':' disabled'}>Тестовая таблица</button>${live?'<button class="obtn danger" id="oOff" title="Ctrl+Shift+D (⌘+Shift+D на Mac) — работает, даже если выход закрыл программу">Выключить экран · Ctrl+Shift+D</button>':''}</div>`;
-  h+=`<p class="ohint">Если выход закрыл программу — Ctrl+Shift+D (⌘+Shift+D на Mac) или Esc выключит его.</p>`;
+  h+=`<div class="orow"><button class="obtn" id="oLay">▦ Раскладка режима докладчика…</button></div><p class="ohint">Если выход закрыл программу — Ctrl+Shift+D (⌘+Shift+D на Mac) или Esc выключит его.</p>`;
   if(NAT)h+=`<label class="ochk"><input type="checkbox" id="oAuto"${OPT.outAuto?' checked':''}> Включать видеовыход сам — при запуске программы и при подключении экрана</label>`;
-  if(NAT&&NAT.platform==='windows')h+=`<label class="ochk"><input type="checkbox" id="oExt"${OPT.autoExt!==false?' checked':''}> При запуске показа включать второй экран в режиме «Расширить», как PowerPoint</label>`;
-  B.innerHTML=h;
+  if(NAT&&NAT.platform==='windows')h+=`<p class="ohint">При запуске показа программа сама включает второй экран в режиме «Расширить»: здесь — режим докладчика, на втором выходе — слайды, на третьем — копия докладчика для спикера.</p>`;
+  const nd=(ndiSt&&ndiSt.on)||OPT.ndi.on;B.dataset.tab=B.dataset.tab||'scr';B.innerHTML=`<div class="otabs"><button data-ot="scr">Экраны</button><button data-ot="ndi">NDI${nd?' <i class="ondot"></i>':''}</button></div><div class="osc">${h}</div>`;
+  B.querySelectorAll('[data-ot]').forEach(b=>{b.classList.toggle('on',b.dataset.ot===B.dataset.tab);b.addEventListener('click',()=>{B.dataset.tab=b.dataset.ot;renderOutM();});});
   const reopen=()=>{OUTL=true;closeScreens();openOutputs();setTimeout(refreshOuts,250);};
-  B.querySelectorAll('.orole').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(s=>scrKey(s)===k);if(!x)return;OPT.roles[k]=b.dataset.r;saveOpt();updOutInfo();
+  outModeBind(B,renderOutM);
+  B.querySelectorAll('.orole').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(s=>scrKey(s)===k);if(!x)return;setRole(k,b.dataset.r);updOutInfo();
     OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);
     if(b.dataset.r!=='off'&&(OUTL||SH.on||OPT.outAuto))reopen();else{if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;updOutBtn();if(SH.on)paintShow(false);}
     renderOutM();})));
@@ -3807,7 +3879,7 @@ function renderOutM(){
   on('oFull',()=>{OPT.outFit.rect={w:dw,h:dh,x:0,y:0,set:1};saveOpt();refreshOuts();renderOutM();});
   on('oBlk',()=>{if(SH.on)setBlank('black');else{OBLK=!OBLK;refreshOuts();}renderOutM();});
   on('oTest',()=>{OTEST=!OTEST;audOuts().forEach(drawTest);renderOutM();});
-  on('oOff',()=>{outOffScreens();});
+  on('oOff',()=>{outOffScreens();});on('oLay',()=>{$('#outM').hidden=true;openPlayEd();});
   on('oDet',async()=>{await detectScreens(true);renderOutM();});
   const ex=B.querySelector('#oExt');if(ex)ex.addEventListener('change',()=>{OPT.autoExt=ex.checked;saveOpt();});
   const au=B.querySelector('#oAuto');if(au)au.addEventListener('change',()=>{OPT.outAuto=au.checked;saveOpt();if(au.checked)outOnScreens();});
@@ -3845,18 +3917,196 @@ function renderScrM(){
   const B=$('#scrBody');if($('#scrM').hidden)return;
   if(!('getScreenDetails' in window)||!screensD){B.innerHTML=`<p>Список экранов есть в настольной версии Power Pont${'getScreenDetails' in window?' и в Chrome после разрешения «Управление окнами»':''}.</p><p style="color:var(--mut)">Без этого всё работает: этот монитор — режим докладчика, окно зрителей откроется отдельно — перетащите его на проектор.</p>${'getScreenDetails' in window?'<button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны</button>':''}`;const b=B.querySelector('#sDet');if(b)b.addEventListener('click',async()=>{await detectScreens(true);renderScrM();});return;}
   const L=scrList();const maxW=Math.max(...L.map(x=>x.width));const ROLE={aud:'Зрители',mir:'Докладчик',off:'Выкл'};
-  B.innerHTML=`<p style="margin:0 0 4px;color:var(--mut)">Для каждого экрана выберите, что на нём показывать. Экраны нарисованы так, как стоят у вас. По F5 этот монитор — режим докладчика, остальные — как выбрано.</p>
+  B.innerHTML=`<div style="max-width:360px">${outModeSeg()}</div><p style="margin:0 0 4px;color:var(--mut)">Экраны нарисованы так, как стоят у вас. Нажмите на роль у экрана, чтобы выбрать вручную.</p>
   <div class="scrs">${L.map((x,i)=>{const r=screenRole(x);const d=x.devicePixelRatio||1;const w=Math.max(120,Math.round(170*x.width/maxW));const h=Math.round(w*x.height/x.width);const live=OUTS.some(o=>alive(o)&&o.s===x);return `<div class="scr r-${r}"><div class="mon" style="width:${w}px;height:${Math.min(140,h)}px">${i+1}<small>${Math.round(x.width*d)}×${Math.round(x.height*d)}</small></div><div class="nm">${esc(scrName(x,i))}${live?' <span class="olive">ВЫХОД</span>':''}<small>${r==='main'?'этот монитор':x.isPrimary?'основной в системе':'внешний'}</small></div>${r==='main'?'<div class="lock">Докладчик · всегда</div>':`<div class="seg" data-k="${esc(scrKey(x))}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}">${ROLE[k]}</button>`).join('')}</div>`}</div>`;}).join('')}</div>
   <div class="osum" id="sSum"></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="sm" id="sIdent" style="border:1px solid var(--line);padding:6px 12px">Показать номера на экранах</button><button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны заново</button>${L.length<2&&NAT&&NAT.extend&&NAT.platform==='windows'?'<button class="sm" id="sExt" style="border:1px solid var(--line);padding:6px 12px">Включить второй экран (Расширить)</button>':''}</div>`;
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="sm" id="sLay" style="border:1px solid var(--line);padding:6px 12px">▦ Раскладка режима докладчика…</button><button class="sm" id="sIdent" style="border:1px solid var(--line);padding:6px 12px">Показать номера на экранах</button><button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны заново</button>${L.length<2&&NAT&&NAT.extend&&NAT.platform==='windows'?'<button class="sm" id="sExt" style="border:1px solid var(--line);padding:6px 12px">Включить второй экран (Расширить)</button>':''}</div>`;
   const n=r=>L.map((x,i)=>screenRole(x)===r?`«${esc(scrName(x,i))}»`:null).filter(Boolean);const a=n('aud'),m=n('mir');
   B.querySelector('#sSum').innerHTML=L.length<2?'Подключён один экран: по F5 показ пойдёт на нём. Подключите проектор — при запуске показа программа сама включит «Расширить».':`<b>Этот монитор</b> — режим докладчика.<br>${a.length?`<b>${a.join(', ')}</b> — презентация для зрителей.`:'<span style="color:#c43e1c">Ни один экран не выбран для зрителей.</span>'}${m.length?`<br><b>${m.join(', ')}</b> — копия режима докладчика.`:''}`;
-  B.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(q=>scrKey(q)===k);OPT.roles[k]=b.dataset.r;saveOpt();updOutInfo();
+  outModeBind(B,()=>{renderScrM();if(!$('#outM').hidden)renderOutM();});
+  B.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(q=>scrKey(q)===k);setRole(k,b.dataset.r);updOutInfo();
     if(x){OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);if(b.dataset.r!=='off'&&(OUTL||SH.on)){openOutputs();setTimeout(refreshOuts,250);}else if(SH.on)paintShow(false);updOutBtn();}
     renderScrM();if(!$('#outM').hidden)renderOutM();})));
   B.querySelector('#sDet').addEventListener('click',async()=>{await detectScreens(true);renderScrM();});
-  B.querySelector('#sIdent').addEventListener('click',()=>identScreens());
+  B.querySelector('#sIdent').addEventListener('click',()=>identScreens());B.querySelector('#sLay').addEventListener('click',()=>{$('#scrM').hidden=true;openPlayEd();});
   const ex=B.querySelector('#sExt');if(ex)ex.addEventListener('click',async()=>{ex.disabled=true;ex.textContent='Включаю…';const r=await NAT.extend();await detectScreens(false);toast(r&&r.after>r.before?'Второй экран включён':'Второй экран не найден — проверьте кабель и питание',4000);renderScrM();});
+}
+/* ================= Режим докладчика из блоков (раскладка настраивается) =================
+   Сетка 12×12. Отдельные раскладки: «Монитор оператора» (это окно) и «Копия для спикера» (выход «Докладчик»). */
+const PBLK={cur:'Текущий слайд',next:'Следующий слайд',notes:'Заметки',timer:'Таймер доклада',clock:'Часы',pos:'Номер слайда',nextpres:'Следующая презентация',msg:'Сообщение спикеру'};
+const PLAY_PRE={
+  std:{n:'Стандарт',b:[{t:'cur',x:0,y:0,w:8,h:12},{t:'next',x:8,y:0,w:4,h:5},{t:'notes',x:8,y:5,w:4,h:7}]},
+  big:{n:'Большой слайд',b:[{t:'cur',x:0,y:0,w:9,h:12},{t:'next',x:9,y:0,w:3,h:4},{t:'notes',x:9,y:4,w:3,h:8}]},
+  notes:{n:'Крупные заметки',b:[{t:'cur',x:0,y:0,w:5,h:6},{t:'next',x:0,y:6,w:5,h:6},{t:'notes',x:5,y:0,w:7,h:12}]},
+  speaker:{n:'Спикер: таймер и часы',b:[{t:'timer',x:0,y:0,w:5,h:3},{t:'pos',x:5,y:0,w:3,h:3},{t:'clock',x:8,y:0,w:4,h:3},{t:'cur',x:0,y:3,w:8,h:9},{t:'next',x:8,y:3,w:4,h:4},{t:'notes',x:8,y:7,w:4,h:5}]},
+  stage:{n:'Сцена: слайд, таймер, сообщение',b:[{t:'cur',x:0,y:0,w:8,h:9},{t:'timer',x:8,y:0,w:4,h:4},{t:'clock',x:8,y:4,w:4,h:2},{t:'next',x:8,y:6,w:4,h:3},{t:'msg',x:0,y:9,w:12,h:3}]},
+  timer:{n:'Только таймер',b:[{t:'timer',x:0,y:0,w:12,h:8},{t:'clock',x:0,y:8,w:6,h:4},{t:'pos',x:6,y:8,w:6,h:4}]},
+};
+const clonePL=k=>JSON.parse(JSON.stringify(PLAY_PRE[k].b));
+if(!OPT.pLay)OPT.pLay=clonePL('std');if(!OPT.mLay)OPT.mLay=clonePL('speaker');
+let SPK_MSG='';
+const PL_CSS=`.plg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));gap:12px;min-height:0;min-width:0}
+.plb{min-width:0;min-height:0;position:relative;container-type:size}.plb:not(.pcur){display:flex;flex-direction:column}
+.plb[hidden]{display:none!important}
+.plb>#pNotes{flex:1;min-height:0}
+.plb .bl{font-size:13px;color:#a7a5a3;margin-bottom:6px;flex:none;letter-spacing:.3px}
+.plb>.stage{flex:1;min-height:0;position:relative}
+.plt{flex:1;display:grid;place-items:center;background:#141414;border-radius:12px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap;overflow:hidden}
+.plt.k-timer{font-size:min(58cqh,19cqw)}.plt.k-clock{font-size:min(55cqh,26cqw);color:#c8c6c4;font-weight:700}.plt.k-pos{font-size:min(42cqh,15cqw);color:#c8c6c4;font-weight:700}
+.plt.k-nextpres{font-size:min(22cqh,7cqw);font-weight:700;white-space:normal;text-align:center;padding:8px 14px;line-height:1.2}
+.plt.k-msg{font-size:min(38cqh,7cqw);font-weight:800;white-space:normal;text-align:center;padding:10px 18px;line-height:1.15;color:#141414;background:#ffd36b}
+.plt.k-msg:empty{background:#141414}.plt.k-msg:empty::before{content:"Сообщений нет";color:#605e5c;font-size:min(30cqh,4cqw);font-weight:600}
+.plt.ok{color:#3ddc84}.plt.warn{color:#ffc83d}.plt.over{color:#ff4b3e;animation:plfl 1s infinite}
+.plt.k-msg.flash{animation:plfl .6s 4}@keyframes plfl{50%{filter:brightness(1.6)}}`;
+/* ---- монитор оператора ---- */
+const PB={};
+function presBlocks(){
+  if(PB.ok)return;PB.ok=1;const main=$('#pres .pmain');const side=$('#pres .pside');
+  const st=document.createElement('style');st.textContent=PL_CSS;document.head.append(st);
+  main.classList.add('plg');main.style.gridTemplateColumns='repeat(12,minmax(0,1fr))';main.style.gridTemplateRows='repeat(12,minmax(0,1fr))';main.style.gap='12px';
+  const wrap=(t,kids)=>{const d=document.createElement('div');d.className='plb';d.dataset.b=t;kids.forEach(k=>d.append(k));main.append(d);return d;};
+  PB.cur=$('#pres .pcur');PB.cur.classList.add('plb');PB.cur.dataset.b='cur';
+  const nl=$('#pNextLab').parentElement;nl.classList.add('bl');PB.next=wrap('next',[nl,$('#pNext')]);
+  PB.notes=wrap('notes',[$('#pres .nh2'),$('#pNotes')]);
+  side.remove();
+  for(const t of ['timer','clock','pos','nextpres','msg']){const v=document.createElement('div');v.className='plt k-'+t;v.id='pb_'+t;PB[t]=wrap(t,[Object.assign(document.createElement('div'),{className:'bl',textContent:PBLK[t]}),v]);}
+}
+function applyPresLayout(){
+  presBlocks();const L=OPT.pLay&&OPT.pLay.length?OPT.pLay:clonePL('std');const on=new Set();
+  for(const b of L){const el=PB[b.t];if(!el)continue;on.add(b.t);el.hidden=false;el.style.gridArea=`${b.y+1} / ${b.x+1} / span ${b.h} / span ${b.w}`;}
+  for(const t in PBLK)if(PB[t]&&!on.has(t))PB[t].hidden=true;
+  // текущий слайд обязателен оператору: если его убрали — в правом нижнем углу
+  if(!on.has('cur')){PB.cur.hidden=false;PB.cur.style.gridArea='9 / 9 / span 4 / span 4';}
+}
+/* ---- копия для спикера (окно выхода) ---- */
+function mirBuild(d){
+  const st=d.createElement('style');st.textContent=PL_CSS+`body{display:block!important}#g{position:fixed;inset:0;padding:16px 20px;box-sizing:border-box}#nt{flex:1;overflow:auto;background:#141414;border-radius:10px;padding:14px 18px;font-size:clamp(22px,3.6cqw,60px);line-height:1.35;white-space:pre-wrap}#g #tm.ok{color:#3ddc84}#g #tm.warn{color:#ffc83d}#g #tm.over{color:#ff4b3e}#nt:empty::before{content:"Заметок нет";color:#605e5c}#g #tm{font-size:min(58cqh,19cqw)!important;font-weight:800}#g #ck{font-size:min(55cqh,26cqw)!important;margin:0}#g #pos{font-size:min(42cqh,15cqw)!important}`;d.head.append(st);
+  const old=d.getElementById('top');if(old)old.remove();const om=d.getElementById('main');if(om)om.remove();
+  const g=d.createElement('div');g.id='g';g.className='plg';d.body.prepend(g);
+  const mk=(t,inner)=>{const b=d.createElement('div');b.className='plb';b.dataset.b=t;b.innerHTML=inner;g.append(b);return b;};
+  mk('cur','<div class="stage" id="cur"></div>');mk('next','<div class="bl" id="lab">Следующий слайд</div><div class="stage" id="nx"></div>');mk('notes','<div class="bl">Заметки</div><div id="nt"></div>');
+  mk('timer','<div class="bl">Таймер доклада</div><div class="plt k-timer" id="tm">0:00:00</div>');mk('clock','<div class="bl">Часы</div><div class="plt k-clock" id="ck"></div>');
+  mk('pos','<div class="bl">Слайд</div><div class="plt k-pos" id="pos"></div>');mk('nextpres','<div class="bl">Следующая презентация</div><div class="plt k-nextpres" id="np"></div>');
+  mk('msg','<div class="bl">Сообщение от оператора</div><div class="plt k-msg" id="msg"></div>');
+  mirLayout(d);
+}
+function mirLayout(d){const g=d.getElementById('g');if(!g)return;const L=OPT.mLay&&OPT.mLay.length?OPT.mLay:clonePL('speaker');const on=new Set();
+  for(const b of L){const el=g.querySelector(`[data-b="${b.t}"]`);if(!el)continue;on.add(b.t);el.hidden=false;el.style.gridArea=`${b.y+1} / ${b.x+1} / span ${b.h} / span ${b.w}`;}
+  g.querySelectorAll('.plb').forEach(el=>{if(!on.has(el.dataset.b))el.hidden=true;});
+  // сообщение видно всегда, даже если блока нет: поверх экрана
+  const m=d.getElementById('msg');if(m){const b=m.parentElement;if(!on.has('msg')&&SPK_MSG){b.hidden=false;b.style.cssText='position:fixed;left:20px;right:20px;bottom:20px;height:22vh;z-index:8';}else if(!on.has('msg'))b.style.cssText='';}}
+/* ---- значения блоков ---- */
+function nextPresName(){if(!SH.on||!SH.seq)return '';const cur=SH.seq[SH.pos]&&SH.seq[SH.pos][0];for(let i=SH.pos+1;i<SH.seq.length;i++){const e=SH.seq[i];if(e[0]!==cur&&S.items[e[0]])return S.items[e[0]].name;}return 'Это последняя презентация';}
+function onAir(){
+  const cur=SH.on&&SH.seq&&SH.seq[SH.pos]?S.items[SH.seq[SH.pos][0]]:null;const tm=$('#pTimer');const lim=cur?tmLim(cur):0;
+  $('#plist').querySelectorAll(':scope>li').forEach((li,i)=>{const it=S.items[i];const on=!!cur&&it===cur;li.classList.toggle('onair',on);let b=li.querySelector('.air');
+    if(on){if(!b){b=document.createElement('span');b.className='air';li.querySelector('.n')?.before(b);}const t=lim?(tm.textContent.startsWith('-')?'время вышло '+tm.textContent:'осталось '+tm.textContent):'идёт '+tm.textContent;const v='● В ЭФИРЕ · '+t;if(b.textContent!==v)b.textContent=v;b.className='air'+(tm.className.includes('over')?' over':tm.className.includes('warn')?' warn':'');}else if(b)b.remove();});
+}
+function plTick(){
+  if(!SH.on){if($('#plist .onair,#plist .air'))onAir();return;}const tm=$('#pTimer'),ck=$('#pClock'),ps=$('#pPos');const cls=tm.className.replace('tm','').trim();const np=nextPresName();
+  const set=(el,v,c)=>{if(!el)return;if(el.textContent!==v)el.textContent=v;if(c!==undefined)el.className=el.className.replace(/ (warn|over|ok)/g,'')+(c?' '+c:'');};
+  set($('#pb_timer'),tm.textContent,cls);onAir();set($('#pb_clock'),ck.textContent);set($('#pb_pos'),ps.textContent);set($('#pb_nextpres'),np);set($('#pb_msg'),SPK_MSG);
+  mirOuts().forEach(o=>{const d=o.d;set(d.getElementById('np'),np);const m=d.getElementById('msg');if(m&&m.textContent!==SPK_MSG){m.textContent=SPK_MSG;mirLayout(d);if(SPK_MSG){m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');}}});
+}
+setInterval(plTick,500);
+/* ---- сообщение спикеру ---- */
+const SPK_QUICK=['Осталось 5 минут','Осталось 2 минуты','Заканчивайте','Время вышло','Вопросы из зала','Говорите громче','Микрофон ближе'];
+function sendSpk(v){SPK_MSG=(v||'').trim();plTick();toast(SPK_MSG?'Спикеру: «'+SPK_MSG+'»':'Сообщение убрано',2000);const p=$('#spkPop');if(p)p.hidden=true;}
+function speakerMsg(){
+  let p=$('#spkPop');
+  if(!p){p=document.createElement('div');p.id='spkPop';p.className='spkpop';document.body.append(p);document.addEventListener('mousedown',e=>{if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('#pMsgB'))p.hidden=true;});}
+  p.innerHTML=`<div class="sph">Сообщение спикеру <small>на экран «Докладчик»</small></div><div class="spq">${SPK_QUICK.map(t=>`<button data-m="${esc(t)}">${esc(t)}</button>`).join('')}</div><div class="spc"><input id="spkIn" placeholder="Своё сообщение…" value=""><button id="spkGo">Отправить</button></div>${SPK_MSG?`<button class="spoff" id="spkOff">Убрать «${esc(SPK_MSG)}»</button>`:''}`;
+  const b=$('#pMsgB').getBoundingClientRect();p.style.left=Math.max(8,Math.min(b.left,innerWidth-372))+'px';p.style.top=(b.bottom+6)+'px';p.hidden=false;
+  p.querySelectorAll('[data-m]').forEach(x=>x.addEventListener('click',()=>sendSpk(x.dataset.m)));
+  const inp=p.querySelector('#spkIn');inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')sendSpk(inp.value);if(e.key==='Escape')p.hidden=true;});
+  p.querySelector('#spkGo').addEventListener('click',()=>sendSpk(inp.value));const off=p.querySelector('#spkOff');if(off)off.addEventListener('click',()=>sendSpk(''));
+}
+/* ---- редактор раскладки ---- */
+let PLE={tab:'p'};
+function openPlayEd(){let m=$('#plM');if(!m){m=document.createElement('div');m.className='modal';m.id='plM';m.innerHTML='<div class="mbox" style="width:min(1060px,100%)"><h3>Раскладка режима докладчика <button id="plX" aria-label="Закрыть">✕</button></h3><div id="plBody"></div></div>';document.body.append(m);
+  m.querySelector('#plX').addEventListener('click',()=>m.hidden=true);m.addEventListener('click',e=>{if(e.target===m)m.hidden=true;});}
+  m.hidden=false;renderPlayEd();}
+function playChanged(){saveOpt();if(SH.on||!$('#pres').hidden){applyPresLayout();if(SH.on)paintShow(false);}mirOuts().forEach(o=>{mirLayout(o.d);});if(SH.on)setTimeout(()=>paintShow(false),60);}
+function renderPlayEd(){
+  const B=$('#plBody');const key=PLE.tab==='p'?'pLay':'mLay';const L=OPT[key];
+  B.innerHTML=`<div class="plTabs"><button data-t="p" class="${PLE.tab==='p'?'on':''}">Монитор оператора (это окно)</button><button data-t="m" class="${PLE.tab==='m'?'on':''}">Копия для спикера (выход «Докладчик»)</button></div>
+  <div class="plRow"><div class="plCanvas" id="plC">${[...Array(144)].map(()=>'<i></i>').join('')}</div>
+  <div class="plSide"><div class="plh">Готовые раскладки</div>${Object.entries(PLAY_PRE).map(([k,p])=>`<button class="plp" data-p="${k}">${p.n}</button>`).join('')}
+  <div class="plh">Добавить блок</div>${Object.entries(PBLK).map(([k,n])=>{const has=L.some(b=>b.t===k);return `<button class="pla" data-a="${k}"${has?' disabled':''}>${has?'✓ ':'＋ '}${n}</button>`;}).join('')}
+  <p class="mhint">Перетаскивайте блоки, тяните за правый нижний угол — размер. ✕ — убрать блок.${PLE.tab==='m'?' Сообщение спикеру отправляется кнопкой «✉ Спикеру» в режиме докладчика.':''}</p></div></div>`;
+  B.querySelectorAll('.plTabs button').forEach(b=>b.addEventListener('click',()=>{PLE.tab=b.dataset.t;renderPlayEd();}));
+  B.querySelectorAll('.plp').forEach(b=>b.addEventListener('click',()=>{OPT[key]=clonePL(b.dataset.p);playChanged();renderPlayEd();}));
+  B.querySelectorAll('.pla').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.a;const spot=freeSpot(L,4,3);L.push({t,...spot});playChanged();renderPlayEd();}));
+  const C=B.querySelector('#plC');
+  L.forEach((b,i)=>{const el=document.createElement('div');el.className='plB k-'+b.t;el.innerHTML=`<span>${PBLK[b.t]}</span><button class="plDel" title="Убрать блок">✕</button><i class="plRs"></i>`;posB(el,b);C.append(el);
+    el.querySelector('.plDel').addEventListener('click',e=>{e.stopPropagation();L.splice(L.indexOf(b),1);playChanged();renderPlayEd();});
+    const drag=(e,rs)=>{e.preventDefault();e.stopPropagation();const r=C.getBoundingClientRect();const cw=r.width/12,ch=r.height/12;const sx=e.clientX,sy=e.clientY;const o={...b};
+      const mv=ev=>{const dx=Math.round((ev.clientX-sx)/cw),dy=Math.round((ev.clientY-sy)/ch);if(rs){b.w=Math.max(1,Math.min(12-b.x,o.w+dx));b.h=Math.max(1,Math.min(12-b.y,o.h+dy));}else{b.x=Math.max(0,Math.min(12-b.w,o.x+dx));b.y=Math.max(0,Math.min(12-b.h,o.y+dy));}posB(el,b);};
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);playChanged();};addEventListener('pointermove',mv);addEventListener('pointerup',up);};
+    el.addEventListener('pointerdown',e=>{if(e.target.closest('.plDel'))return;drag(e,e.target.classList.contains('plRs'));});});
+}
+function posB(el,b){el.style.left=(b.x/12*100)+'%';el.style.top=(b.y/12*100)+'%';el.style.width=(b.w/12*100)+'%';el.style.height=(b.h/12*100)+'%';}
+function freeSpot(L,w,h){const busy=(x,y)=>L.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y);for(let y=0;y<=12-h;y++)for(let x=0;x<=12-w;x++)if(!busy(x,y))return {x,y,w,h};return {x:8,y:9,w:4,h:3};}
+
+
+/* ===== режим «Оператор» ===== */
+function setUiMode(op){OPT.ui=op?'op':'ed';saveOpt();document.body.classList.toggle('opmode',op);$('#opBar').hidden=!op;$('#uiMode').textContent=op?'✎ Редактор':'🎛 Оператор';$('#uiMode').title=op?'Вернуть ленту редактирования':'Режим «Оператор»: без ленты редактирования, крупные кнопки для площадки';opSync();setTimeout(()=>{try{renderCanvas();}catch(e){}},50);}
+let OP_SP=false;
+function opSync(){if($('#opBar').hidden)return;const it=curItem();$('#opTm').value=it&&it.timer?Math.round(tmLim(it)/60000)||'':'';$('#opTmName').textContent=it?'для «'+it.name+'»':'';
+  const blk=SH.on?SH.blank==='black':OBLK;$('#opBkSt').textContent=blk?'ВКЛ':'выкл';$('#opBlack').classList.toggle('act',blk);
+  const sp=SH.on?(SH.blank==='splash'||(SH.gap&&OPT.chain==='splash')):OP_SP;$('#opSpSt').textContent=sp?'ВКЛ':SP.blob?'выкл':'нет файла';$('#opSplash').classList.toggle('act',sp);
+  const live=OUTS.filter(o=>alive(o)&&!o.ndi).length;$('#opOutSt').textContent=(OPT.outMode==='manual'?'вручную':'авто')+(live?' · '+live+' вкл':'');}
+async function opSplashT(){
+  if(SH.on){setBlank(SH.blank==='splash'?null:'splash');opSync();return;}
+  if(!SP.blob){openSplash();return;}
+  OP_SP=!OP_SP;if(OP_SP){if(!OUTS.some(o=>alive(o)&&!o.ndi))await outLive(true);setTimeout(()=>{audOuts().forEach((o,i)=>{if(o.blank){o.blank.className='blank splash';splashFill(o.blank,i===0);}});},400);}
+  else audOuts().forEach(o=>{if(o.blank){o.blank._spSig=null;o.blank.innerHTML='';o.blank.style.background='';o.blank.className='blank'+(OBLK?' black':'');}});
+  opSync();}
+async function opBlackT(){if(SH.on){setBlank(SH.blank==='black'?null:'black');opSync();return;}OBLK=!OBLK;if(OBLK&&!OUTS.some(o=>alive(o)&&!o.ndi))await outLive(true);refreshOuts();opSync();}
+$('#uiMode').addEventListener('click',()=>setUiMode(OPT.ui!=='op'));
+$('#opStart').addEventListener('click',()=>startShow('begin','auto'));$('#opCur').addEventListener('click',()=>startShow('cur','auto'));
+$('#opSplash').addEventListener('click',opSplashT);$('#opBlack').addEventListener('click',opBlackT);
+$('#opOuts').addEventListener('click',()=>openScrM());$('#opLay').addEventListener('click',openPlayEd);$('#opCheck').addEventListener('click',preflight);
+$('#opRemote').addEventListener('click',()=>{if(typeof openRemote==='function')openRemote();});
+$('#opTm').addEventListener('keydown',e=>e.stopPropagation());
+$('#opTm').addEventListener('change',e=>{const it=curItem();if(!it)return;const m=Math.max(0,Math.round(+e.target.value||0));it.timer=m?{m,s:0,w:(it.timer&&it.timer.w)||2}:null;save(it);renderList();toast(m?`Время доклада «${it.name}»: ${m} мин`:'Время доклада не задано',2000);});
+setInterval(opSync,700);
+if(OPT.ui==='op')setTimeout(()=>setUiMode(true),0);
+
+/* ===== пульт с телефона по Wi-Fi ===== */
+let RMT=null;
+async function openRemote(){
+  let m=$('#rmM');if(!m){m=document.createElement('div');m.className='modal';m.id='rmM';m.innerHTML='<div class="mbox" style="width:min(720px,100%)"><h3>Пульт с телефона <button id="rmX" aria-label="Закрыть">✕</button></h3><div id="rmBody"></div></div>';document.body.append(m);m.querySelector('#rmX').addEventListener('click',()=>m.hidden=true);m.addEventListener('click',e=>{if(e.target===m)m.hidden=true;});}
+  m.hidden=false;const B=$('#rmBody');
+  if(!NAT||!NAT.remote){B.innerHTML='<p>Пульт с телефона работает в настольной версии Power Pont: программа сама становится маленьким сайтом в вашей сети Wi-Fi.</p>';return;}
+  B.innerHTML='<p class="mhint">Включаю пульт…</p>';const r=await NAT.remote.set(true);OPT.remote=true;saveOpt();RMT=r;renderRemote();
+}
+function renderRemote(){const B=$('#rmBody');const r=RMT;if(!B)return;
+  if(!r||!r.ok){B.innerHTML=`<p>Не удалось включить пульт: ${esc((r&&r.err)||'')}</p>`;return;}
+  if(!r.urls.length){B.innerHTML='<p>Компьютер не подключён к сети. Подключитесь к Wi-Fi или кабелем — к той же сети, что и телефон.</p><button class="sm" id="rmRe" style="border:1px solid var(--line);padding:6px 12px">Проверить снова</button>';B.querySelector('#rmRe').addEventListener('click',openRemote);return;}
+  B.innerHTML=`<div class="rmw"><div class="rmqr">${r.qr}</div><div><p style="margin-top:0"><b>Отсканируйте QR-код камерой телефона.</b> Телефон должен быть в той же сети Wi-Fi, что и компьютер. Ничего устанавливать не нужно.</p>
+  <p class="mhint">На телефоне: слайд, таймер, часы, заметки, «Вперёд / Назад», чёрный экран, заставка и сообщения спикеру.</p>
+  <div class="rmurl">${r.urls.map((u,i)=>`<label><input type="radio" name="rmu" value="${i}"${i?'':' checked'}> <code>${esc(u.url)}</code> <small>${esc(u.nic)}</small></label>`).join('')}</div>
+  <p class="mhint">Если Windows спросит про брандмауэр — разрешите доступ в <b>частных сетях</b>. Адрес с секретным ключом: чужие без QR-кода не подключатся.</p>
+  <div class="orow" style="gap:8px"><button class="sm" id="rmOff" style="border:1px solid var(--line);padding:6px 12px">Выключить пульт</button></div></div></div>`;
+  B.querySelectorAll('[name=rmu]').forEach(x=>x.addEventListener('change',async()=>{const u=r.urls[+x.value].url;B.querySelector('.rmqr').innerHTML=await NAT.remote.qr(u);}));
+  B.querySelector('#rmOff').addEventListener('click',async()=>{await NAT.remote.set(false);OPT.remote=false;saveOpt();RMT=null;$('#rmM').hidden=true;toast('Пульт с телефона выключен',2000);});
+}
+function remoteState(){
+  const it=SH.on&&SH.seq&&SH.seq[SH.pos]?S.items[SH.seq[SH.pos][0]]:curItem();const pi=SH.on&&SH.seq&&SH.seq[SH.pos]?SH.seq[SH.pos][1]:S.si;
+  const pg=it?pagesOf(it)[pi]:null;const ao=audOuts().find(o=>!o.ndi&&o.nm);const bl=SH.on?(SH.gap?(OPT.chain==='splash'?'splash':'black'):SH.blank):(OBLK?'black':OP_SP?'splash':null);
+  return {on:!!SH.on,name:it?it.name:'',pos:SH.on?$('#pPos').textContent:'',tm:SH.on?$('#pTimer').textContent:'',tc:SH.on?$('#pTimer').className.replace('tm','').trim():'',ck:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
+    notes:pg&&pg.notes||'',np:SH.on?nextPresName():'',blank:bl||null,ver:(SH.on?SH.pos:-1)+'|'+(bl||'')+'|'+(it?it.id:''),aud:SH.mode==='single'?null:(ao?ao.nm:null)};
+}
+if(NAT&&NAT.remote){
+  setInterval(()=>{if(OPT.remote)NAT.remote.state(remoteState());},500);
+  NAT.remote.onCmd(({c,v})=>{
+    if(c==='next'){if(SH.on)next();}else if(c==='prev'){if(SH.on)prev();}
+    else if(c==='start'){if(!SH.on)startShow('cur','auto');}else if(c==='stop'){if(SH.on)endShow();}
+    else if(c==='black'){if(SH.on)setBlank('black');else opBlackT();}else if(c==='splash'){if(SH.on)setBlank('splash');else opSplashT();}
+    else if(c==='msg')sendSpk(v);
+  });
+  if(OPT.remote)NAT.remote.set(true).then(r=>{RMT=r;});
 }
 /* версия и обновление — в верхней полосе программы */
 let UPD=null;
@@ -3874,7 +4124,7 @@ function sampleDeck(){
   const tb={id:uid(),t:'table',x:140,y:200,w:1000,h:360,cols:[340,330,330],rows:[]};const[ar,ag,ab]=hex2(t.acc);
   [['Формат','Показ','Правка'],['PowerPoint .pptx','да','да, сохранение в PPTX'],['Видео, картинки, сайты','да','в плейлисте и на слайдах'],['PDF','да','пометки, страницы, подпись']].forEach((r,i)=>tb.rows.push({h:90,cells:r.map(v=>({fill:{c:i===0?t.acc:i%2?rgba(ar+(255-ar)*.85,ag+(255-ag)*.85,ab+(255-ab)*.85):rgba(ar+(255-ar)*.7,ag+(255-ag)*.7,ab+(255-ab)*.7)},bd:'#ffffff',va:'ctr',text:{anchor:'t',paras:[{al:'l',runs:[R(v,{sz:26,c:i===0?'#ffffff':'#13242e',b:i===0})]}]}}))}));
   D.slides.push({id:uid(),bg:null,objs:[box(80,50,1120,110,[P([R('Форматы',{sz:60,b:1,f:t.hfont})])],{role:'title',anchor:'ctr'}),tb],notes:'Таблицу тоже можно править двойным щелчком.',skip:false,tr:{t:'zoom',d:.6}});
-  return {id:uid(),name:'Пример — Power Pont',kind:'deck',src:'new',deck:D,media:{},rt:{},sample:true};
+  return {id:uid(),name:'Пример',kind:'deck',src:'new',deck:D,media:{},rt:{},sample:true};
 }
 
 /* ================= запуск ================= */

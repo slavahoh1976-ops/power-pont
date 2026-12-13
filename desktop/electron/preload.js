@@ -28,6 +28,7 @@ window.PP_NATIVE = {
   extend: () => ipcRenderer.invoke("pp-extend"),
   transcode: (p) => ipcRenderer.invoke("pp-transcode", p),
   officeHas: ipcRenderer.sendSync("pp-office-has"),
+  remote: { set: (on) => ipcRenderer.invoke("pp-remote", on), qr: (u) => ipcRenderer.invoke("pp-remote-qr", u), state: (s) => ipcRenderer.send("pp-remote-state", s), onCmd: (cb) => ipcRenderer.on("pp-remote-cmd", (e, c) => cb(c)) },
   officeRender: (p, w) => ipcRenderer.invoke("pp-office-render", p, w),
   rmdir: (d) => ipcRenderer.invoke("pp-rmdir", d),
   // все кодеки: встроенный ffmpeg отдаёт кадры плееру (как в VLP)

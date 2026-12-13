@@ -15,18 +15,18 @@
     "@stagetimerio/grandiose": "^0.2.0"
   },
   "devDependencies": {
-    "electron": "^33.3.1",
-    "electron-builder": "^25.1.8",
     "@electron/rebuild": "^3.7.1",
-    "pdfjs-dist": "3.11.174",
-    "pdf-lib": "1.17.1",
-    "jszip": "3.10.1",
     "@fontsource/manrope": "^5.1.0",
     "@fontsource/montserrat": "^5.1.0",
+    "@fontsource/open-sans": "^5.1.0",
+    "@fontsource/playfair-display": "^5.1.0",
     "@fontsource/pt-sans": "^5.1.0",
     "@fontsource/roboto": "^5.1.0",
-    "@fontsource/open-sans": "^5.1.0",
-    "@fontsource/playfair-display": "^5.1.0"
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "jszip": "3.10.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "3.11.174"
   },
   "build": {
     "appId": "io.github.slavahoh1976-ops.power-pont",
@@ -45,6 +45,7 @@
       "main.js",
       "preload.js",
       "ff/**",
+      "remote/**",
       "web/**",
       "build/icon.png",
       "package.json",
@@ -147,5 +148,8 @@
         ]
       }
     ]
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }
