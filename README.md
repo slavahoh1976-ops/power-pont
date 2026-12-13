@@ -6,7 +6,9 @@
 
 ## Скачать
 
-Последний выпуск: **[Releases](https://github.com/slavahoh1976-ops/power-pont/releases/latest)**
+**Страница скачивания: https://slavahoh1976-ops.github.io/power-pont/download/**
+
+Все файлы последнего выпуска: [Releases](https://github.com/slavahoh1976-ops/power-pont/releases/latest)
 
 | Система | Файл |
 |---|---|
