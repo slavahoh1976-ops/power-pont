@@ -72,8 +72,7 @@
         "ext": "pont",
         "name": "Плейлист Power Pont",
         "description": "Плейлист Power Pont",
-        "role": "Editor",
-        "icon": "build/icon"
+        "role": "Editor"
       }
     ],
     "win": {
