@@ -372,16 +372,30 @@ ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
 ipcMain.handle("pp-extend", async () => {
   const before = screen.getAllDisplays().length;
   if (process.platform !== "win32") return { ok: false, before, after: before, why: "only-windows" };
-  try {
-    const exe = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "DisplaySwitch.exe");
-    require("child_process").spawn(fs.existsSync(exe) ? exe : "DisplaySwitch.exe", ["/extend"], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
-  } catch (e) { return { ok: false, before, after: before, why: String(e.message || e) }; }
-  const t0 = Date.now();
-  while (Date.now() - t0 < 6000) {
-    await new Promise((r) => setTimeout(r, 300));
-    if (screen.getAllDisplays().length > before) { await new Promise((r) => setTimeout(r, 900)); break; }
+  const cp = require("child_process");
+  const sys = path.join(process.env.SystemRoot || "C:\\Windows", "System32");
+  const waitMore = async (ms) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < ms) {
+      await new Promise((r) => setTimeout(r, 250));
+      if (screen.getAllDisplays().length > before) { await new Promise((r) => setTimeout(r, 900)); return true; }
+    }
+    return false;
+  };
+  const run = (exe, args) => new Promise((res) => { try { cp.execFile(exe, args, { windowsHide: true, timeout: 15000 }, (err, out, er) => res({ err: err && String(err.message || err), out: String(out || "").trim(), er: String(er || "").trim() })); } catch (e) { res({ err: String(e.message || e) }); } });
+  const tried = [];
+  // 1) SetDisplayConfig(SDC_APPLY | SDC_TOPOLOGY_EXTEND) — то же, что Win+P → «Расширить»
+  const ps = 'Add-Type -Namespace PP -Name D -MemberDefinition \'[DllImport("user32.dll")] public static extern int SetDisplayConfig(uint a, System.IntPtr b, uint c, System.IntPtr d, uint f);\'; [PP.D]::SetDisplayConfig(0,[System.IntPtr]::Zero,0,[System.IntPtr]::Zero,0x84)';
+  const r1 = await run(path.join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps]);
+  tried.push("SetDisplayConfig=" + (r1.out || r1.err || r1.er));
+  if (await waitMore(4000)) return { ok: true, before, after: screen.getAllDisplays().length, how: "SetDisplayConfig", tried };
+  // 2) DisplaySwitch: новые Windows 11 понимают цифру 3, старые — /extend
+  const ds = fs.existsSync(path.join(sys, "DisplaySwitch.exe")) ? path.join(sys, "DisplaySwitch.exe") : "DisplaySwitch.exe";
+  for (const arg of ["3", "/extend"]) {
+    await run(ds, [arg]); tried.push("DisplaySwitch " + arg);
+    if (await waitMore(3500)) return { ok: true, before, after: screen.getAllDisplays().length, how: "DisplaySwitch " + arg, tried };
   }
-  return { ok: true, before, after: screen.getAllDisplays().length };
+  return { ok: false, before, after: screen.getAllDisplays().length, why: "no-second-display", tried };
 });
 ipcMain.handle("pp-probe", async (e, file) => {
   const info = await FFP.probe(FF, file);
@@ -413,6 +427,7 @@ function selftest(dir) {
       out.boot = await js("!!window.__ppSelf && window.__ppSelf.items() > 0");
       out.version = await js("window.__ppSelf ? window.__ppSelf.ver : null");
       out.displays = displaysForPage().map((d) => d.label + " " + d.width + "x" + d.height);
+      out.autoMode = await js("window.__ppSelf.autoMode()"); if (displaysForPage().length > 1 && out.autoMode !== "presenter") out.autoOutFail = true;
       await wait(2500); out.autoOut = { displays: displaysForPage().length, windows: [...outs.values()].filter((w) => !w.isDestroyed() && w.isVisible()).length };
       if (out.autoOut.displays > 1 && out.autoOut.windows < 1) out.autoOutFail = true;
       // плейлист одним файлом: сохранить и открыть обратно

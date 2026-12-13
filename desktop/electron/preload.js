@@ -7,10 +7,12 @@ const { ipcRenderer, webUtils } = require("electron");
 const details = { screens: [], currentScreen: null, _h: [] };
 details.addEventListener = (type, fn) => { if (type === "screenschange" && typeof fn === "function") details._h.push(fn); };
 details.removeEventListener = (type, fn) => { details._h = details._h.filter((f) => f !== fn); };
-function setList(list) { details.screens.length = 0; for (const s of list || []) details.screens.push(s); details.currentScreen = details.screens.find((s) => s.isPrimary) || details.screens[0] || null; }
+function setList(list) { details.screens.length = 0; for (const s of list || []) details.screens.push(s); details.currentScreen = winScreen() || details.screens.find((s) => s.isPrimary) || details.screens[0] || null; }
+// экран, на котором сейчас окно программы (а не просто основной экран Windows)
+function winScreen() { try { const cx = window.screenX + window.outerWidth / 2, cy = window.screenY + window.outerHeight / 2; return details.screens.find((s) => cx >= s.left && cx < s.left + s.width && cy >= s.top && cy < s.top + s.height) || null; } catch (e) { return null; } }
 const ready = ipcRenderer.invoke("pp-displays").then(setList);
 ipcRenderer.on("pp-displays", (e, list) => { setList(list); const ev = { type: "screenschange", target: details }; for (const fn of details._h.slice()) try { fn(ev); } catch (x) { console.error(x); } });
-window.getScreenDetails = async () => { await ready; return details; };
+window.getScreenDetails = async () => { await ready; details.currentScreen = winScreen() || details.currentScreen; return details; };
 if (navigator.permissions && navigator.permissions.query) {
   const q = navigator.permissions.query.bind(navigator.permissions);
   navigator.permissions.query = (d) => d && (d.name === "window-management" || d.name === "window-placement") ? Promise.resolve({ state: "granted", onchange: null }) : q(d);

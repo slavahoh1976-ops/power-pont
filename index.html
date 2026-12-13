@@ -335,7 +335,7 @@ svg{flex:none}
   <aside class="pl">
     <div class="ph">Плейлист презентаций <small id="plcount"></small></div>
     <ol id="plist"><li>Загружаю…</li></ol>
-    <div class="plf"><button id="bCheck" title="Проверить все файлы перед мероприятием">✓ Проверка перед показом</button><div class="row2"><button id="bPlSave" title="Весь плейлист одним файлом — для переноса на другой компьютер">Сохранить плейлист</button><button id="bPlOpen" title="Открыть файл плейлиста .pont">Открыть</button></div><div class="row2"><button id="bAddWeb" title="Добавить в плейлист веб-страницу">+ Сайт</button><button id="bMerge" title="Все файлы плейлиста одним PDF">Склеить в PDF</button></div></div>
+    <div class="plf"><button id="bCheck" title="Проверить все файлы перед мероприятием">✓ Проверка перед показом</button><div class="row2"><button id="bPlSave" title="Весь плейлист одним файлом — для переноса на другой компьютер">Сохранить плейлист</button><button id="bPlOpen" title="Открыть файл плейлиста .pont">Открыть</button></div><div class="row2"><button id="bAddWeb" title="Добавить в плейлист веб-страницу">+ Сайт</button><button id="bMerge" title="Все файлы плейлиста одним PDF">Склеить в PDF</button></div><button id="bClearAll" title="Убрать из плейлиста все презентации">Удалить все</button></div>
   </aside>
   <div class="thp" id="thp" tabindex="0" aria-label="Слайды"></div>
   <section class="work">
@@ -426,6 +426,7 @@ svg{flex:none}
 </div>
 
 <div id="outM" class="outpop" hidden><div id="outBody"></div></div>
+<div class="modal" id="scrM" hidden><div class="mbox" style="width:min(980px,100%)"><h3>Выходы показа <button id="scrX" aria-label="Закрыть">✕</button></h3><div id="scrBody"></div></div></div>
 <div class="modal" id="sizeM" hidden><div class="mbox" style="width:min(560px,100%)"><h3>Размер слайда <button id="szX" aria-label="Закрыть">✕</button></h3>
   <label class="lab" style="margin-bottom:12px">Размер слайдов <select id="szPre" style="width:300px"></select></label>
   <div style="display:grid;grid-template-columns:auto auto auto;gap:10px 12px;align-items:center;justify-content:start">
@@ -491,6 +492,7 @@ svg{flex:none}
 .odisp{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin:2px 0}.odisp:hover{background:rgba(255,255,255,.06)}.odisp.main{cursor:default}.odisp.main:hover{background:none}.odisp.on{border-color:var(--acc)}
 .oscr{width:46px;height:28px;border:2px solid #9aa0ad;border-radius:4px;display:grid;place-items:center;font-weight:800;color:#9aa0ad;flex:none}.odisp.on .oscr{border-color:var(--acc);color:var(--acc)}
 .oinf{flex:1;min-width:0}.orole{margin:2px 0 8px 58px}.orole button{font-size:12px;padding:6px 4px}
+#thp{scrollbar-gutter:stable}#bClearAll{margin-top:6px;width:100%;color:#c42b1c;border:1px solid rgba(196,43,28,.35);background:none;border-radius:6px;padding:5px;cursor:pointer}#bClearAll:hover{background:rgba(196,43,28,.08)}.rp{display:block;margin-top:4px;border:1px solid var(--acc,#c43e1c);color:var(--acc,#c43e1c);background:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
 .olink{border:0;background:none;color:var(--acc2);padding:2px 0 0;font-size:12px;cursor:pointer}.olink:hover{text-decoration:underline}
 .olive{font-size:10.5px;font-weight:800;color:#fff;background:var(--acc);border-radius:5px;padding:2px 6px;letter-spacing:.4px}
 .oseg{display:flex;border-radius:6px;overflow:hidden;background:#2b2f3b}.oseg button{flex:1;border:0;background:none;color:#e8e9ef;padding:8px 4px;font-size:13px;cursor:pointer}.oseg button:hover{background:rgba(255,255,255,.07)}.oseg button.on{background:var(--acc);color:#fff;font-weight:700}
@@ -735,7 +737,11 @@ const THEMES=[
 ];
 const FONTS=['Calibri','Calibri Light','Arial','Segoe UI','Times New Roman','Georgia','Verdana','Tahoma','Trebuchet MS','Courier New','Helvetica Neue','Montserrat','PT Sans','Roboto','Open Sans','Playfair Display'];
 const SIZES=[8,9,10,10.5,11,12,14,16,18,20,24,28,32,36,40,44,48,54,60,66,72,80,88,96,120];
-const fam=f=>`"${String(f||'Calibri').replace(/"/g,'')}","Segoe UI",Arial,sans-serif`;
+/* «Roboto Black», «Montserrat SemiBold»… — это семейство + толщина, как понимает PowerPoint */
+const FW_RE=/\s+(Thin|Hairline|ExtraLight|Extra Light|UltraLight|Light|Regular|Book|Medium|SemiBold|Semi Bold|DemiBold|Demi|Bold|ExtraBold|Extra Bold|UltraBold|Heavy|Black|ExtraBlack)$/i;
+const FW={thin:100,hairline:100,extralight:200,'extra light':200,ultralight:200,light:300,regular:400,book:400,medium:500,semibold:600,'semi bold':600,demibold:600,demi:600,bold:700,extrabold:800,'extra bold':800,ultrabold:800,heavy:900,black:900,extrablack:950};
+const fontW=f=>{const m=String(f||'').match(FW_RE);return m?FW[m[1].toLowerCase()]:0;};
+const fam=f=>{const n=String(f||'Calibri').replace(/"/g,'');const m=n.match(FW_RE);return `"${n}"${m?`,"${n.replace(FW_RE,'')}"`:''},"Segoe UI",Arial,sans-serif`;};
 const px2pt=v=>Math.round(v*0.75*10)/10, pt2px=v=>v/0.75;
 
 /* ================= хранение (IndexedDB) ================= */
@@ -743,10 +749,28 @@ const DB={db:null,
   async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('kafedra2',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){this.db=null;}},
   tx(m){return this.db.transaction('items',m).objectStore('items');},
   async all(){if(!this.db)return[];try{return await new Promise((res,rej)=>{const r=this.tx('readonly').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}catch(e){return[];}},
-  put(it){if(!this.db)return;try{this.tx('readwrite').put({id:it.id,name:it.name,kind:it.kind,src:it.src,bytes:it.bytes||null,pages:it.pages||null,deck:it.deck||null,timer:it.timer||null,media:it.media||{},order:S.items.indexOf(it),sample:!!it.sample});}catch(e){console.warn(e);}},
+  put(it){if(!this.db)return;try{this.tx('readwrite').put({id:it.id,name:it.name,kind:it.kind,src:it.src,bytes:it.bytes||null,pages:it.pages||null,deck:it.deck||null,orig:it.orig||null,pv:it.pv||0,fpath:it.fpath||null,fname:it.fname||null,edited:!!it.edited,timer:it.timer||null,media:it.media||{},order:S.items.indexOf(it),sample:!!it.sample});}catch(e){console.warn(e);}},
   del(id){if(!this.db)return;try{this.tx('readwrite').delete(id);}catch(e){}}
 };
 const dirty=new Set();let saveT;
+/* версия разборщика PPTX: выросла — презентации перечитываются из исходного файла, чтобы исправления сразу работали */
+const PARSE_VER=4;
+async function reparseItem(it,ask){
+  let buf=it.orig||null;
+  if(!buf&&NAT&&it.fpath){try{if(await NAT.exists(it.fpath))buf=(await NAT.readFile(it.fpath)).data;}catch(e){}}
+  if(!buf&&ask){const f=await new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='.pptx';i.onchange=()=>res(i.files[0]||null);i.click();});if(!f)return false;buf=await f.arrayBuffer();it.fname=f.name;it.fpath=(NAT&&NAT.pathOf&&NAT.pathOf(f))||it.fpath||null;}
+  if(!buf)return false;
+  try{const r=await parsePptx(buf);const keep=it.deck?it.deck.slides.map(s=>s.notes):[];it.deck=r.deck;it.media=r.media;it.orig=buf;it.pv=PARSE_VER;it.edited=false;it.rt={};
+    r.deck.slides.forEach((s,i)=>{if(!s.notes&&keep[i])s.notes=keep[i];});
+    if(TH_CACHE)TH_CACHE.delete(it.id);save(it);if(ask)toast(`«${it.name}» перечитана из файла`,2500);return true;}
+  catch(e){console.warn('перечитать',e);if(ask)toast('Не удалось перечитать: '+(e.message||e),5000);return false;}
+}
+async function reparseOld(){
+  const old=S.items.filter(it=>it.src==='pptx'&&it.pv!==PARSE_VER&&!it.edited);let n=0,left=0;
+  for(const it of old){if(await reparseItem(it,false))n++;else left++;}
+  if(n){refresh('all');toast(`Обновлён показ ${n} ${plural(n,'презентации','презентаций','презентаций')} — теперь как в PowerPoint`,3500);}
+  if(left)toast(`${left} ${plural(left,'презентация открыта','презентации открыты','презентаций открыто')} прошлой версией. Нажмите у неё «↻ Перечитать из файла» и выберите файл — тогда показ будет как в PowerPoint.`,9000);
+}
 function save(it){if(it)dirty.add(it);else S.items.forEach(i=>dirty.add(i));clearTimeout(saveT);saveT=setTimeout(()=>{dirty.forEach(i=>DB.put(i));dirty.clear();},500);}
 
 /* ================= медиа ================= */
@@ -879,7 +903,7 @@ async function emfToPng(buf){
 }
 /* эффекты картинки PowerPoint (a:blip): яркость/контраст, прозрачность, серый, ч/б, двухцветный, замена цвета */
 function blipFx(b,P){
-  if(!b)return null;const fx={};const rgb=c=>{const v=color(c,P.ctx);if(!v)return null;const m=v.match(/[\d.]+/g).map(Number);return [m[0],m[1],m[2],m[3]==null?1:m[3]];};
+  if(!b)return null;const fx={};const rgb=c=>{const v=color(c,P.ctx);if(!v)return null;if(v[0]==='#'){const h=v.slice(1);return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),h.length>=8?parseInt(h.slice(6,8),16)/255:1];}const m=(v.match(/[\d.]+/g)||[]).map(Number);if(m.length<3)return null;return [m[0],m[1],m[2],m[3]==null?1:m[3]];};
   for(const e of b.children){switch(e.localName){
     case 'lum':{const br=(+at(e,'bright')||0)/100000,ct=(+at(e,'contrast')||0)/100000;if(br||ct)fx.lum=[br,ct];break;}
     case 'alphaModFix':{const a=at(e,'amt');if(a!=null&&+a<100000)fx.a=(+a)/100000;break;}
@@ -1246,7 +1270,7 @@ function cmdsD(c,w,h){return c.map(q=>q[0]+(q.length>1?q.slice(1).map((v,i)=>(v*
 const isEmptyText=t=>!t||!t.paras.some(p=>p.runs.some(r=>!r.br&&r.t&&r.t.length));
 function runStyle(sp,r){
   const s=sp.style;s.fontSize=r.sz+'px';s.fontFamily=fam(r.f);s.color=r.c||'#000';
-  if(r.b)s.fontWeight='700';if(r.i)s.fontStyle='italic';const d=[];if(r.u)d.push('underline');if(r.s)d.push('line-through');if(d.length)s.textDecoration=d.join(' ');
+  {const w=fontW(r.f);if(w)s.fontWeight=String(r.b?Math.max(700,w):w);else if(r.b)s.fontWeight='700';}if(r.i)s.fontStyle='italic';const d=[];if(r.u)d.push('underline');if(r.s)d.push('line-through');if(d.length)s.textDecoration=d.join(' ');
   if(r.ls)s.letterSpacing=r.ls.toFixed(2)+'px';
   if(r.caps)s.textTransform='uppercase';if(r.base){s.verticalAlign=r.base>0?'super':'sub';s.fontSize=r.sz*.7+'px';}
   if(r.gr){s.backgroundImage=`linear-gradient(${90+r.gr.ang}deg, ${r.gr.stops.map(([q,c])=>c+' '+q+'%').join(', ')})`;s.webkitBackgroundClip='text';s.backgroundClip='text';s.color='transparent';s.webkitTextFillColor='transparent';s.boxDecorationBreak='clone';s.webkitBoxDecorationBreak='slice';}
@@ -1596,7 +1620,7 @@ function pdfTextInput(w,x,y,m){
 function snap(it){return JSON.stringify(it.kind==='deck'?it.deck:it.pages);}
 function restore(it,s){if(it.kind==='deck')it.deck=JSON.parse(s);else it.pages=JSON.parse(s);}
 function pushUndo(it,s){it=it||curItem();if(!it)return;it.rt.undo=it.rt.undo||[];it.rt.undo.push(s||snap(it));if(it.rt.undo.length>150)it.rt.undo.shift();it.rt.redo=[];}
-function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
+function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){it.edited=1;pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
 function undo(){const it=curItem();if(S.edit)commitEdit();if(!it||!it.rt.undo||!it.rt.undo.length){toast('Нечего отменять',1200);return;}it.rt.redo.push(snap(it));restore(it,it.rt.undo.pop());fixSel(it);save(it);refresh('all');}
 function redo(){const it=curItem();if(!it||!it.rt.redo||!it.rt.redo.length){toast('Нечего возвращать',1200);return;}it.rt.undo.push(snap(it));restore(it,it.rt.redo.pop());fixSel(it);save(it);refresh('all');}
 function fixSel(it){const n=pagesOf(it).length;S.si=Math.max(0,Math.min(S.si,n-1));const s=curSlide();S.osel=s?S.osel.filter(id=>s.objs.some(o=>o.id===id)):[];}
@@ -1950,7 +1974,7 @@ function renderThumbs(){
     d.innerHTML=`<div class="tn">${i+1}${p.skip?'<i>скрыт</i>':''}${p.tr&&p.tr.t!=='none'?'<i>✦</i>':''}${p.anim&&p.anim.length?'<i title="Есть анимации">★</i>':''}</div><div class="tb"></div>`;
     const tb=d.lastChild;const ts=thumbSize(it,i,W,Hm);tb.style.height=ts.h+6+'px';
     d.addEventListener('click',()=>{if(S.edit)commitEdit();S.si=i;S.osel=[];S.focus='thumbs';renderCanvas();});
-    d.addEventListener('dblclick',()=>startShow('cur','single'));
+    d.addEventListener('dblclick',()=>startShow('cur','auto'));
     d.addEventListener('contextmenu',e=>{e.preventDefault();S.si=i;renderCanvas();slideMenu(e.clientX,e.clientY);});
     d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/x-slide',String(i));e.dataTransfer.effectAllowed='move';});
     d.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/x-slide')){e.preventDefault();d.classList.add('dragover');}});
@@ -1980,10 +2004,11 @@ function renderList(){
   S.items.forEach((it,ii)=>{
     const li=document.createElement('li');li.className=it.id===S.sel?'on':'';li.draggable=true;li.title='Двойной щелчок — показ с этого файла';
     const arr=pagesOf(it);const shown=arr.filter(p=>!p.skip).length;
-    li.innerHTML=`<div class="pt"><span class="no">${ii+1}</span></div><div><div class="n">${esc(it.name)}</div><div class="m"><span class="bdg ${it.src}">${BADGE[it.src]||'?'}</span>${arr.length} ${plural(arr.length,'слайд','слайда','слайдов')}${shown!==arr.length?` · ${shown} в показе`:''}${tmLim(it)?` · ⏱ ${fmtM(tmLim(it))}`:''}</div></div><button class="x" aria-label="Убрать из плейлиста">✕</button>`;
+    li.innerHTML=`<div class="pt"><span class="no">${ii+1}</span></div><div><div class="n">${esc(it.name)}</div><div class="m"><span class="bdg ${it.src}">${BADGE[it.src]||'?'}</span>${arr.length} ${plural(arr.length,'слайд','слайда','слайдов')}${shown!==arr.length?` · ${shown} в показе`:''}${tmLim(it)?` · ⏱ ${fmtM(tmLim(it))}`:''}</div>${it.src==='pptx'&&it.pv!==PARSE_VER?'<button class="rp" title="Презентация открыта прошлой версией программы — перечитать файл, чтобы показ был как в PowerPoint">↻ Перечитать из файла</button>':''}</div><button class="x" aria-label="Убрать из плейлиста">✕</button>`;
     li.addEventListener('click',e=>{if(e.target.closest('.x'))return;if(S.sel!==it.id){if(S.edit)commitEdit();S.sel=it.id;S.si=0;S.osel=[];S.tool='none';refresh('all');if(it.kind==='pdf')setTab('pdf');}});
-    li.addEventListener('dblclick',()=>{S.sel=it.id;S.si=0;refresh('all');startShow('cur','single');});
+    li.addEventListener('dblclick',()=>{S.sel=it.id;S.si=0;refresh('all');startShow('cur','auto');});
     li.querySelector('.x').addEventListener('click',()=>removeItem(it));
+    {const rb=li.querySelector('.rp');if(rb)rb.addEventListener('click',e=>{e.stopPropagation();reparseItem(it,true);});}
     li.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/x-item',String(ii));});
     li.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/x-item')){e.preventDefault();li.classList.add('dragover');}});
     li.addEventListener('dragleave',()=>li.classList.remove('dragover'));
@@ -1994,6 +2019,11 @@ function renderList(){
   const add=document.createElement('li');add.className='add';add.textContent='+ Открыть или создать';add.addEventListener('click',()=>openBS('open'));ol.append(add);
   const total=S.items.reduce((a,i)=>a+pagesOf(i).filter(p=>!p.skip).length,0);
   $('#plcount').textContent=S.items.length?`${S.items.length} · ${total} сл.`:'';
+}
+function clearAll(){
+  if(SH.on){toast('Сначала завершите показ',2500);return;}if(!S.items.length)return;
+  if(!confirm(`Убрать из плейлиста все презентации (${S.items.length})?\nСами файлы на диске не удаляются.`))return;
+  S.items.forEach(i=>DB.del(i.id));S.items.length=0;S.sel=null;S.si=0;S.osel=[];if(typeof TH_CACHE!=='undefined')TH_CACHE.clear();refresh('all');toast('Плейлист очищен',2000);
 }
 function removeItem(it){const i=S.items.indexOf(it);if(i<0)return;S.items.splice(i,1);DB.del(it.id);if(S.sel===it.id){S.sel=(S.items[i]||S.items[i-1]||{}).id||null;S.si=0;S.osel=[];}save();refresh('all');toast(`«${it.name}» убран из плейлиста`);}
 
@@ -2014,7 +2044,7 @@ function pickColor(anchor,cb,o={}){
     p.querySelector('#pcx').addEventListener('change',e=>{closePop();cb(e.target.value);});});
 }
 function menu(anchor,items,at){const html=items.map((m,i)=>m==='-'?'<hr>':`<button class="mi" data-i="${i}"${m.dis?' disabled':''}>${m.n}</button>`).join('');const bind=p=>p.querySelectorAll('[data-i]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{closePop();items[+b.dataset.i].f();});});if(at)openPopAt(at.x,at.y,html,bind);else openPop(anchor,html,bind);}
-function slideMenu(x,y){const it=curItem();if(!it)return;const p=pagesOf(it)[S.si];menu(null,[{n:'Создать слайд',f:()=>addSlide('content'),dis:it.kind!=='deck'},{n:'Дублировать слайд',f:dupSlide},{n:'Удалить слайд',f:delSlide},'-',{n:p.skip?'Показывать слайд':'Скрыть слайд',f:hideSlide},'-',{n:'Показ с этого слайда',f:()=>startShow('cur','single')}],{x,y});}
+function slideMenu(x,y){const it=curItem();if(!it)return;const p=pagesOf(it)[S.si];menu(null,[{n:'Создать слайд',f:()=>addSlide('content'),dis:it.kind!=='deck'},{n:'Дублировать слайд',f:dupSlide},{n:'Удалить слайд',f:delSlide},'-',{n:p.skip?'Показывать слайд':'Скрыть слайд',f:hideSlide},'-',{n:'Показ с этого слайда',f:()=>startShow('cur','auto')}],{x,y});}
 function layoutPop(anchor,cb){openPop(anchor,`<h5>Макеты</h5><div class="lays">${LAYOUTS.map(l=>`<button data-k="${l.k}"><div class="lp">${l.bx.map((b,i)=>`<i style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;${i===0?'background:#a19f9d':''}"></i>`).join('')}</div>${l.n}</button>`).join('')}</div>`,p=>p.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{closePop();cb(b.dataset.k);})));}
 const SHAPES=['text','rect','roundRect','ellipse','triangle','rtTriangle','diamond','parallelogram','trapezoid','pentagon','hexagon','octagon','rightArrow','leftArrow','upArrow','downArrow','chevron','homePlate','star5','plus','line','arrowLine'];
 const SHN={text:'Надпись',rect:'Прямоугольник',roundRect:'Скруглённый прямоугольник',ellipse:'Овал',triangle:'Треугольник',rtTriangle:'Прямоугольный треугольник',diamond:'Ромб',parallelogram:'Параллелограмм',trapezoid:'Трапеция',pentagon:'Пятиугольник',hexagon:'Шестиугольник',octagon:'Восьмиугольник',rightArrow:'Стрелка вправо',leftArrow:'Стрелка влево',upArrow:'Стрелка вверх',downArrow:'Стрелка вниз',chevron:'Шеврон',homePlate:'Пятиугольник-стрелка',star5:'Звезда',plus:'Плюс',line:'Линия',arrowLine:'Линия со стрелкой'};
@@ -2122,8 +2152,8 @@ function previewTr(){const it=curItem();if(!it||!ED.wrap)return;const p=pagesOf(
   if(S.si>0){const pv=pagesOf(it)[S.si-1];const psz=pageSize(it,pv);const k=Math.min(sz.w/psz.w,sz.h/psz.h);mountPage(cv,it,S.si-1,{size:{w:Math.round(psz.w*k),h:Math.round(psz.h*k)}}).then(go2);}
   else{const ph=document.createElement('div');ph.className='pg';ph.style.cssText=`width:${sz.w}px;height:${sz.h}px;background:#000`;cv.replaceChildren(ph);go2();}}
 /* показ слайдов */
-$('#sBegin').addEventListener('click',()=>startShow('begin','single'));$('#sCur').addEventListener('click',()=>startShow('cur','single'));$('#sPres').addEventListener('click',()=>startShow('begin','presenter'));
-$('#qStart').addEventListener('click',()=>startShow('begin','single'));$('#qPres').addEventListener('click',()=>startShow('begin','presenter'));
+$('#sBegin').addEventListener('click',()=>startShow('begin','auto'));$('#sCur').addEventListener('click',()=>startShow('cur','auto'));$('#sPres').addEventListener('click',()=>startShow('begin','presenter'));
+$('#qStart').addEventListener('click',()=>startShow('begin','auto'));$('#qPres').addEventListener('click',()=>startShow('begin','presenter'));
 $('#sKeys').addEventListener('click',()=>$('#keysM').hidden=false);$('#keysX').addEventListener('click',()=>$('#keysM').hidden=true);$('#keysM').addEventListener('click',e=>{if(e.target.id==='keysM')e.target.hidden=true;});
 const UI={theme:'pont'};try{Object.assign(UI,JSON.parse(localStorage.getItem('kafedra-ui')||'{}'));}catch(e){}
 if(!UI.brand1){UI.theme='pont';UI.brand1=1;try{localStorage.setItem('kafedra-ui',JSON.stringify(UI));}catch(e){}}
@@ -2134,9 +2164,9 @@ if(!['black','manual','splash'].includes(OPT.chain))OPT.chain='black';$('#oChain
 const saveOpt=()=>{OPT.chain=$('#oChain').value;OPT.end=$('#oEnd').checked;OPT.plan=+$('#oPlan').value||0;try{localStorage.setItem('kafedra-opt',JSON.stringify(OPT));}catch(e){}};
 ['oChain','oEnd','oPlan'].forEach(id=>$('#'+id).addEventListener('change',saveOpt));
 $('#oPlan').addEventListener('input',saveOpt);
-$('#sOut').addEventListener('click',()=>openOutM());
+$('#sOut').addEventListener('click',()=>openScrM());$('#bClearAll').addEventListener('click',clearAll);$('#scrX').addEventListener('click',()=>$('#scrM').hidden=true);$('#scrM').addEventListener('click',e=>{if(e.target.id==='scrM')e.target.hidden=true;});
 /* строка состояния */
-$('#sbNormal').addEventListener('click',()=>setView('normal'));$('#sbSorter').addEventListener('click',()=>setView('sorter'));$('#sbShow').addEventListener('click',()=>startShow('cur','single'));
+$('#sbNormal').addEventListener('click',()=>setView('normal'));$('#sbSorter').addEventListener('click',()=>setView('sorter'));$('#sbShow').addEventListener('click',()=>startShow('cur','auto'));
 $('#sbNotes').addEventListener('click',()=>{$('#notesBox').hidden=!$('#notesBox').hidden;renderCanvas();});
 const setZoom=z=>{S.zoom=z;renderCanvas();};
 $('#zoom').addEventListener('input',e=>setZoom(+e.target.value));$('#zIn').addEventListener('click',()=>setZoom(Math.min(300,(S.zoom==='fit'?100:S.zoom)+10)));$('#zOut').addEventListener('click',()=>setZoom(Math.max(20,(S.zoom==='fit'?100:S.zoom)-10)));$('#zFit').addEventListener('click',()=>setZoom('fit'));
@@ -2335,7 +2365,7 @@ let OUTS=[],screensD=null;
 const scrKey=x=>`${x.label||''}|${x.left},${x.top}|${x.width}x${x.height}`;
 const scrName=(x,i)=>x.label||('Экран '+(i+1));
 function scrList(){if(!screensD)return[];return [...screensD.screens].sort((a,b)=>a.left-b.left||a.top-b.top);}
-function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';const r=OPT.roles[scrKey(x)];if(r)return r;const others=scrList().filter(q=>q!==screensD.currentScreen);return others.indexOf(x)===others.length-1?'aud':'mir';}
+function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';const r=OPT.roles[scrKey(x)];if(r)return r;return 'aud';}
 function outSummary(){if(!screensD||screensD.screens.length<2)return 'Один экран: окно зрителей откроется отдельно — перетащите его на проектор';const L=scrList();const n=r=>L.map((x,i)=>screenRole(x)===r?scrName(x,i):null).filter(Boolean);const a=n('aud'),m=n('mir');return `Зрители: ${a.length?a.join(', '):'—'}${m.length?` · Докладчик: ${m.join(', ')}`:''}`;}
 function updOutInfo(){const e=$('#sOutInfo');if(e)e.textContent=screensD?outSummary():'Нажмите «Выходы», чтобы найти экраны';}
 async function detectScreens(ask){
@@ -2388,15 +2418,19 @@ function mirOuts(){return OUTS.filter(o=>o.role==='mir'&&alive(o));}
 function audOk(){return audOuts().length>0;}
 function closeAud(){OUTS.forEach(o=>{try{if(o.w&&!o.w.closed)o.w.close();}catch(e){}});OUTS=[];}
 function buildSeq(){const out=[];S.items.forEach((it,ii)=>pagesOf(it).forEach((p,pi)=>{if(!p.skip)out.push([ii,pi]);}));return out;}
+function autoMode(){const L=screensD?scrList():[];return L.length>1&&L.some(x=>{const r=screenRole(x);return r==='aud'||r==='mir';})?'presenter':'single';}
 async function startShow(from,mode){
   if(S.edit)commitEdit();closePop();
-  if(SH.on){if(mode!==SH.mode)switchMode(mode);return;}
-  if(NAT&&NAT.extend&&NAT.platform==='windows'&&OPT.autoExt!==false&&!NAT.selftest){try{if(!screensD)await detectScreens(false);if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();if(r&&r.after>r.before){await detectScreens(false);toast('Второй экран включён',2000);}}}catch(e){console.warn('extend',e);}}
+  if(SH.on){if(mode!=='auto'&&mode!==SH.mode)switchMode(mode);return;}
+  if(NAT){try{await detectScreens(false);}catch(e){}}
+  if(NAT&&NAT.extend&&NAT.platform==='windows'&&OPT.autoExt!==false&&!NAT.selftest){try{if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();console.log('extend',r);if(r&&r.after>r.before){await detectScreens(false);await new Promise(q=>setTimeout(q,300));toast('Второй экран включён в режиме «Расширить»',2500);}else toast('Второй экран не найден — проверьте, что проектор или монитор подключён и включён. Показ идёт на этом экране.',6000);}}catch(e){console.warn('extend',e);}}
+  /* как PowerPoint: есть расширенный экран — здесь режим докладчика, там презентация; экран один — обычный показ */
+  if(mode==='auto')mode=autoMode();
   SH.seq=buildSeq();if(!SH.seq.length){toast('Нечего показывать — добавьте файлы');return;}
   let pos=0;if(from==='cur'){const ii=S.items.findIndex(i=>i.id===S.sel);pos=SH.seq.findIndex(([a,b])=>a===ii&&b>=S.si);if(pos<0)pos=SH.seq.findIndex(([a])=>a>=ii);if(pos<0)pos=0;}
   Object.assign(SH,{ft:{},curFile:null,fstart:null,gap:false,on:true,mode,pos,blank:OPT.sp&&OPT.sp.start?'splash':null,laser:false,ms:{},mm:{},sl:{},step:0,entry:true,spOn:false,spEnd:0,sndBlocked:false,pen:false,ink:{},w:{},acc:0,run:performance.now(),num:''});
   if(mode==='single'){$('#show').hidden=false;const t=screensD&&screensD.screens.length>1?scrList().find(x=>screenRole(x)==='aud'):null;(t?document.documentElement.requestFullscreen({screen:t}):document.documentElement.requestFullscreen())?.catch?.(()=>{});}
-  else{$('#pres').hidden=false;if(screensD===null&&'getScreenDetails' in window){await detectScreens(false);}const ok=openOutputs();if(!ok)showMsg('Окна выходов не открылись: в окне просмотра Claude всплывающие окна запрещены. Откройте скачанный HTML в Chrome — там выходы сами встанут на свои экраны. Сейчас можно репетировать.');}
+  else{$('#pres').hidden=false;if(NAT)document.documentElement.requestFullscreen?.().catch(()=>{});if(screensD===null&&'getScreenDetails' in window){await detectScreens(false);}const ok=openOutputs();if(!ok)showMsg('Окна выходов не открылись: в окне просмотра Claude всплывающие окна запрещены. Откройте скачанный HTML в Chrome — там выходы сами встанут на свои экраны. Сейчас можно репетировать.');}
   if(mode==='presenter')buildFilm();
   syncBtns();paintShow(false);tick();bgStart();gClick(true);
 }
@@ -2579,7 +2613,7 @@ function onKey(e){
   if(!$('#outM').hidden&&k==='Escape'){$('#outM').hidden=true;return;}
   if(!$('#bs').hidden){if(k==='Escape')closeBS();return;}
   if(k==='Escape'&&!pop.hidden){closePop();return;}
-  if(k==='F5'){e.preventDefault();startShow(e.shiftKey?'cur':'begin',e.altKey?'presenter':'single');return;}
+  if(k==='F5'){e.preventDefault();startShow(e.shiftKey?'cur':'begin',e.altKey?'presenter':'auto');return;}
   const mod=e.ctrlKey||e.metaKey;
   if(S.edit){
     if(k==='Escape'){e.preventDefault();commitEdit();return;}
@@ -2625,7 +2659,7 @@ $('#qUndo').addEventListener('click',undo);$('#qRedo').addEventListener('click',
 const fin=document.createElement('input');fin.type='file';fin.id='fin';fin.multiple=true;fin.accept='.pptx,.keyx,.pdf,.ppt,.pont,video/*,audio/*,image/*,.mov,.avi,.mxf,.mkv,.mpg,.mpeg,.ts,.m2ts,.wmv,.flv'+(window.PP_NATIVE&&window.PP_NATIVE.keynote?',.key':'');fin.hidden=true;document.body.append(fin);
 fin.addEventListener('change',e=>{closeBS();addFiles([...e.target.files]);e.target.value='';});
 async function addFiles(files){
-  let first=null;
+  let first=null;const had=S.items.filter(x=>!x.sample).length;
   for(const f of files){
     const ext=(f.name.split('.').pop()||'').toLowerCase();
     if(ext==='ppt'){toast('Старый формат .ppt не поддерживается — сохраните его в PowerPoint как .pptx',5000);continue;}
@@ -2639,13 +2673,13 @@ async function addFiles(files){
       let it;
       if(isM){it=await mediaItem(f);}
       else if(ext==='pdf'||f.type==='application/pdf'){it={id:uid(),name,kind:'pdf',src:'pdf',bytes:buf,pages:[],rt:{}};await loadPdf(it);}
-      else if(ext==='pptx'){const r=await parsePptx(buf);it={id:uid(),name,kind:'deck',src:'pptx',deck:r.deck,media:r.media,rt:{}};}
+      else if(ext==='pptx'){const r=await parsePptx(buf);it={id:uid(),name,kind:'deck',src:'pptx',deck:r.deck,media:r.media,rt:{},orig:buf,pv:PARSE_VER,fname:f.name,fpath:(NAT&&NAT.pathOf&&NAT.pathOf(f))||null};}
       else{const r=await parseKeyx(buf);it={id:uid(),name,kind:'deck',src:'keyx',deck:r.deck,media:r.media,rt:{}};}
       S.items.push(it);save(it);first=first||it;
     }catch(e){console.error(e);if(String(e.message)==='KEY_NATIVE'){toast('Этот формат не открывается. Сохраните презентацию как PowerPoint (.pptx) или PDF.',6000);}else toast(`Не удалось открыть «${f.name}»: ${e.message||e}`,6000);}
   }
   if(first&&SH.on){rebuildShow();toast('Добавлено в плейлист показа',2000);return;}
-  if(first){S.sel=first.id;S.si=0;S.osel=[];refresh('all');setTab(first.kind==='pdf'?'pdf':'home');toast('Добавлено в плейлист',1500);}
+  if(first){if(!had||!curItem()){S.sel=first.id;S.si=0;S.osel=[];refresh('all');setTab(first.kind==='pdf'?'pdf':'home');toast('Добавлено в плейлист',1500);}else{renderList();toast(`Добавлено в конец плейлиста — открыть: щелчок по «${first.name}»`,3000);}}
 }
 let dragN=0;const isFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
 window.addEventListener('dragenter',e=>{if(!isFiles(e))return;dragN++;$('#drop').classList.add('on');});
@@ -2789,8 +2823,12 @@ function parseChartDoc(doc,P){
   });
   const tt=k1(ch,'title');let title='';if(tt){title=[...tt.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('');if(!title&&series.length===1)title=series[0].name;}
   const lg=k1(ch,'legend');const dl=tEl.getElementsByTagNameNS('*','showVal')[0];
+  /* оформление подписей из самой диаграммы: размер, жирность, цвет; скрытые оси и сетка */
+  const txs=el=>{const d=el&&el.getElementsByTagNameNS('*','defRPr')[0];if(!d)return null;const o={};if(d.hasAttribute('sz'))o.sz=+at(d,'sz')/100*96/72;if(at(d,'b')==='1')o.b=1;const sf=k1(d,'solidFill');if(sf){const c=color(sf,P.ctx);if(c)o.c=c;}return Object.keys(o).length?o:null;};
+  const dlEl=tEl.getElementsByTagNameNS('*','dLbls')[0];const cax=k1(pa,'catAx')||k1(pa,'dateAx');const vax=k1(pa,'valAx');
+  const sty={tx:txs(k1(doc.documentElement,'txPr')),dl:txs(dlEl&&k1(dlEl,'txPr')),cax:txs(cax&&k1(cax,'txPr')),vax:txs(vax&&k1(vax,'txPr')),noCat:!!(cax&&at(k1(cax,'delete'),'val')==='1'),noVal:!!(vax&&at(k1(vax,'delete'),'val')==='1'),grid:vax?!!k1(vax,'majorGridlines'):true};
   const th=P.ctx.th.c;const pal=['accent1','accent2','accent3','accent4','accent5','accent6'].map(k=>th[k]?'#'+th[k]:null).filter(Boolean);
-  return {type,grp:grp==='standard'?'clustered':grp,cats:cats.map(c=>c??''),series,title,legend:lg?(at(k1(lg,'legendPos'),'val')||'r'):null,labels:!!(dl&&at(dl,'val')==='1'),hole:+at(k1(tEl,'holeSize'),'val')||50,pal,font:P.ctx.th.min||''};
+  return {type,grp:grp==='standard'?'clustered':grp,cats:cats.map(c=>c??''),series,title,legend:lg?(at(k1(lg,'legendPos'),'val')||'r'):null,labels:!!(dl&&at(dl,'val')==='1'),sty,hole:+at(k1(tEl,'holeSize'),'val')||50,pal,font:P.ctx.th.min||''};
 }
 function chartSvg(C,w,h,doc,font){
   const svg=svgEl(doc,'svg',{width:w,height:h,viewBox:`0 0 ${w} ${h}`});
@@ -2818,6 +2856,8 @@ function chartSvg(C,w,h,doc,font){
       a0=a1;});
     return svg;
   }
+  const Y=C.sty||{};const pick=(k,f)=>(Y[k]&&Y[k][f])||(Y.tx&&Y.tx[f]);
+  const fsD=pick('dl','sz')||fs,cD=pick('dl','c')||tc,wD=pick('dl','b')?700:null,fsC=pick('cax','sz')||fs,cC=pick('cax','c')||tc,wC=pick('cax','b')?700:null,fsV=pick('vax','sz')||fs,cV=pick('vax','c')||tc;
   const n=Math.max((C.cats||[]).length,...S.map(s=>s.vals.length),1);const cats=Array.from({length:n},(_,i)=>(C.cats&&C.cats[i]!=null)?C.cats[i]:String(i+1));
   const stacked=C.grp==='stacked'||C.grp==='percentStacked',pct=C.grp==='percentStacked';
   let mn=0,mx=0;
@@ -2827,15 +2867,15 @@ function chartSvg(C,w,h,doc,font){
   const raw=(mx-mn)/5,p10=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p10,stp=(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p10;
   const lo=Math.floor(mn/stp)*stp,hi=Math.ceil(mx/stp)*stp;
   const horiz=C.type==='bar';const vlab=[];for(let v=lo;v<=hi+stp/2;v+=stp)vlab.push(+v.toFixed(10));
-  const sfx=pct?'%':'';const vw=Math.max(...vlab.map(v=>(fmt(v)+sfx).length))*fs*.56+fs*.6;
+  const sfx=pct?'%':'';const vw=Y.noVal?fs*.3:Math.max(...vlab.map(v=>(fmt(v)+sfx).length))*fsV*.56+fsV*.6;
   const cw=horiz?Math.min((right-left)*.35,Math.max(...cats.map(c=>String(c).length))*fs*.56+fs*.6):0;
-  const pl=left+(horiz?cw:vw),pr=right-fs*.4,pt=top+fs*.4,pb=bot-fs*1.7;
+  const pl=left+(horiz?cw:vw),pr=right-(horiz&&C.labels?fsD*2.6:fs*.4),pt=top+(C.labels&&!horiz?fsD*1.3:fs*.4),pb=bot-(Y.noCat?fs*.4:(horiz?fsV:fsC)*1.7);
   const V=v=>horiz?pl+(v-lo)/(hi-lo)*(pr-pl):pb-(v-lo)/(hi-lo)*(pb-pt);
-  vlab.forEach(v=>{if(horiz){const x=V(v);svg.append(svgEl(doc,'line',{x1:x,y1:pt,x2:x,y2:pb,stroke:'#d9d9d9','stroke-width':1}));T(x,pb+fs*.9,fmt(v)+sfx);}else{const y=V(v);svg.append(svgEl(doc,'line',{x1:pl,y1:y,x2:pr,y2:y,stroke:'#d9d9d9','stroke-width':1}));T(pl-fs*.4,y,fmt(v)+sfx,{a:'end'});}});
+  vlab.forEach(v=>{if(horiz){const x=V(v);if(Y.grid!==false)svg.append(svgEl(doc,'line',{x1:x,y1:pt,x2:x,y2:pb,stroke:'#d9d9d9','stroke-width':1}));if(!Y.noVal)T(x,pb+fsV*.9,fmt(v)+sfx,{fs:fsV,c:cV});}else{const y=V(v);if(Y.grid!==false)svg.append(svgEl(doc,'line',{x1:pl,y1:y,x2:pr,y2:y,stroke:'#d9d9d9','stroke-width':1}));if(!Y.noVal)T(pl-fsV*.4,y,fmt(v)+sfx,{a:'end',fs:fsV,c:cV});}});
   const band=(horiz?(pb-pt):(pr-pl))/n;const cp=i=>horiz?pt+band*(i+.5):pl+band*(i+.5);const z=V(Math.max(lo,Math.min(0,hi)));
   svg.append(svgEl(doc,'line',horiz?{x1:z,y1:pt,x2:z,y2:pb,stroke:'#a6a6a6'}:{x1:pl,y1:z,x2:pr,y2:z,stroke:'#a6a6a6'}));
-  const every=horiz?1:Math.max(1,Math.ceil(n*Math.max(...cats.map(c=>String(c).length))*fs*.56/((pr-pl)||1)));
-  cats.forEach((c,i)=>{if(i%every)return;horiz?T(pl-fs*.4,cp(i),String(c),{a:'end'}):T(cp(i),pb+fs*.9,String(c));});
+  const every=horiz?1:Math.max(1,Math.ceil(n*Math.max(...cats.map(c=>String(c).length))*fsC*.56/((pr-pl)||1)));
+  if(!Y.noCat)cats.forEach((c,i)=>{if(i%every)return;horiz?T(pl-fsC*.4,cp(i),String(c),{a:'end',fs:fsC,c:cC,w:wC}):T(cp(i),pb+fsC*.9,String(c),{fs:fsC,c:cC,w:wC});});
   const col=(s,i)=>s.c||pal[i%pal.length];
   if(C.type==='col'||C.type==='bar'){
     const gap=band*.2,inner=band-gap*2,bw=stacked?inner:inner/Math.max(1,S.length);
@@ -2845,13 +2885,13 @@ function chartSvg(C,w,h,doc,font){
       const p0=V(Math.max(lo,Math.min(hi,a))),p1=V(Math.max(lo,Math.min(hi,b)));const off=stacked?0:si*bw;const c=(s.dp&&s.dp[i])||col(s,si);
       const r=horiz?{x:Math.min(p0,p1),y:pt+band*i+gap+off,width:Math.abs(p1-p0),height:bw*.9}:{x:pl+band*i+gap+off,y:Math.min(p0,p1),width:bw*.9,height:Math.abs(p1-p0)};
       svg.append(svgEl(doc,'rect',{...r,fill:c}));
-      if(C.labels)horiz?T(r.x+r.width+fs*.3,r.y+r.height/2,fmt(v),{a:'start'}):T(r.x+r.width/2,r.y-fs*.6,fmt(v));}));
+      if(C.labels)horiz?T(r.x+r.width+fsD*.3,r.y+r.height/2,fmt(v),{a:'start',fs:fsD,c:cD,w:wD}):T(r.x+r.width/2,r.y-fsD*.65,fmt(v),{fs:fsD,c:cD,w:wD});}));
   }else{
     S.forEach((s,si)=>{const c=col(s,si);const P2=[];s.vals.forEach((v,i)=>{if(v!=null&&!isNaN(v))P2.push([cp(i),V(v)]);});if(!P2.length)return;
       const d='M'+P2.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L');
       if(C.type==='area')svg.append(svgEl(doc,'path',{d:d+`L${P2[P2.length-1][0]},${z}L${P2[0][0]},${z}Z`,fill:c,opacity:.78}));
       else{svg.append(svgEl(doc,'path',{d,fill:'none',stroke:c,'stroke-width':Math.max(1.5,fs*.22),'stroke-linejoin':'round','stroke-linecap':'round'}));P2.forEach(([x,y])=>svg.append(svgEl(doc,'circle',{cx:x,cy:y,r:Math.max(2,fs*.26),fill:c})));}
-      if(C.labels)s.vals.forEach((v,i)=>{if(v!=null)T(cp(i),V(v)-fs*.8,fmt(v));});});
+      if(C.labels)s.vals.forEach((v,i)=>{if(v!=null)T(cp(i),V(v)-fsD*.8,fmt(v),{fs:fsD,c:cD,w:wD});});});
   }
   return svg;
 }
@@ -3349,7 +3389,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.1';
+const PP_VERSION='1.1.2';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -3439,7 +3479,7 @@ async function openKeynote(f){
   const r=await NAT.keynote(NAT.pathOf(f),OPT.keyAs==='pdf'?'pdf':'pptx');
   const name=f.name.replace(/\.key$/i,'');
   if(r.kind==='pdf'){const it={id:uid(),name,kind:'pdf',src:'pdf',bytes:r.data,pages:[],rt:{}};await loadPdf(it);return it;}
-  const p=await parsePptx(r.data);return {id:uid(),name,kind:'deck',src:'pptx',deck:p.deck,media:p.media,rt:{}};
+  const p=await parsePptx(r.data);return {id:uid(),name,kind:'deck',src:'pptx',deck:p.deck,media:p.media,rt:{},orig:r.data,pv:PARSE_VER,fname:f.name,fpath:(NAT&&NAT.pathOf&&NAT.pathOf(f))||null};
 }
 /* горячая папка: новые файлы в папке сами встают в плейлист */
 async function hotFile(p){try{const f=await fileFromPath(p);toast(`Из горячей папки: «${f.name}»`,2500);await addFiles([f]);}catch(e){toast('Не удалось взять файл из папки: '+(e.message||e),5000);}}
@@ -3448,6 +3488,7 @@ if(NAT&&NAT.onOpenFiles)NAT.onOpenFiles(async ps=>{for(const p of ps){try{await 
 if(NAT&&NAT.selftest)window.__ppSelf={ver:PP_VERSION,pos:()=>SH.pos,items:()=>S.items.length,
   async playlistRoundtrip(){try{const n=S.items.length;const b=await savePlaylist(true);const ok=await openPlaylist(await b.arrayBuffer(),'append');return {ok:!!ok&&S.items.length>=n,size:b.size,items:S.items.length};}catch(e){return {ok:false,err:String(e&&e.message||e)};}},
   async ffTest(path){try{if(!FFN.ok)return {ok:false,err:'нет ffmpeg'};for(let i=0;i<50&&!window.FFPlayer;i++)await new Promise(r=>setTimeout(r,100));const f=await fileFromPath(path);const it=await mediaItem(f);if(!it||!it.deck)return {ok:false,err:'не импортировано'};const o=it.deck.slides[0].objs[0];if(!o.ff)return {ok:false,err:'не через ffmpeg',codec:null};S.items.push(it);S.sel=it.id;S.si=0;renderList();await startShow('cur','single');await new Promise(r=>setTimeout(r,3500));const m=(SH.ffAll||[])[0];const res={ok:!!m&&m.framesDrawn>5,codec:o.finfo.vcodec,long:o.finfo.vcodecLong,frames:m?m.framesDrawn:0,t:m?+m.currentTime.toFixed(2):0};endShow();await new Promise(r=>setTimeout(r,500));S.items=S.items.filter(x=>x!==it);S.sel=S.items[0]&&S.items[0].id;renderList();return res;}catch(e){try{endShow();}catch(_){}return {ok:false,err:String(e&&e.message||e)};}},
+  autoMode:async()=>{await detectScreens(false);return autoMode();},
   start(nd){OPT.ndi.on=!!nd;OPT.gClick=true;S.sel=S.items[0].id;S.si=0;startShow('begin','presenter');},stop(){endShow();}};
 function hotApply(){if(NAT&&NAT.watch)NAT.watch(OPT.hot.on&&OPT.hot.dir?OPT.hot.dir:null);}
 setTimeout(hotApply,1500);
@@ -3674,13 +3715,32 @@ async function outAutoStart(){
   else if(OPT.ndi.on){ndiOpen();setTimeout(refreshOuts,400);}
   updOutBtn();
 }
-function outOnScreens(){
+function outOnScreens(){if(!$('#scrM').hidden)setTimeout(renderScrM,50);
   if(!NAT||!screensD)return;outResync();
   if(OPT.outAuto&&!SH.on){const miss=outWanted().filter(x=>!OUTS.some(o=>alive(o)&&o.s===x));if(miss.length){OUTL=true;openOutputs();setTimeout(refreshOuts,300);toast('Экран подключён — видеовыход включён',2500);}}
   if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;
   updOutBtn();if(!$('#outM').hidden)renderOutM();
 }
 if(NAT)setTimeout(outAutoStart,1200);
+/* окно «Выходы показа»: экраны карточками, как стоят у вас; для каждого — что показывать */
+async function openScrM(){$('#scrM').hidden=false;if('getScreenDetails' in window)await detectScreens(false);renderScrM();}
+function renderScrM(){
+  const B=$('#scrBody');if($('#scrM').hidden)return;
+  if(!('getScreenDetails' in window)||!screensD){B.innerHTML=`<p>Список экранов есть в настольной версии Power Pont${'getScreenDetails' in window?' и в Chrome после разрешения «Управление окнами»':''}.</p><p style="color:var(--mut)">Без этого всё работает: этот монитор — режим докладчика, окно зрителей откроется отдельно — перетащите его на проектор.</p>${'getScreenDetails' in window?'<button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны</button>':''}`;const b=B.querySelector('#sDet');if(b)b.addEventListener('click',async()=>{await detectScreens(true);renderScrM();});return;}
+  const L=scrList();const maxW=Math.max(...L.map(x=>x.width));const ROLE={aud:'Зрители',mir:'Докладчик',off:'Выкл'};
+  B.innerHTML=`<p style="margin:0 0 4px;color:var(--mut)">Для каждого экрана выберите, что на нём показывать. Экраны нарисованы так, как стоят у вас. По F5 этот монитор — режим докладчика, остальные — как выбрано.</p>
+  <div class="scrs">${L.map((x,i)=>{const r=screenRole(x);const d=x.devicePixelRatio||1;const w=Math.max(120,Math.round(170*x.width/maxW));const h=Math.round(w*x.height/x.width);const live=OUTS.some(o=>alive(o)&&o.s===x);return `<div class="scr r-${r}"><div class="mon" style="width:${w}px;height:${Math.min(140,h)}px">${i+1}<small>${Math.round(x.width*d)}×${Math.round(x.height*d)}</small></div><div class="nm">${esc(scrName(x,i))}${live?' <span class="olive">ВЫХОД</span>':''}<small>${r==='main'?'этот монитор':x.isPrimary?'основной в системе':'внешний'}</small></div>${r==='main'?'<div class="lock">Докладчик · всегда</div>':`<div class="seg" data-k="${esc(scrKey(x))}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}">${ROLE[k]}</button>`).join('')}</div>`}</div>`;}).join('')}</div>
+  <div class="osum" id="sSum"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="sm" id="sIdent" style="border:1px solid var(--line);padding:6px 12px">Показать номера на экранах</button><button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны заново</button>${L.length<2&&NAT&&NAT.extend&&NAT.platform==='windows'?'<button class="sm" id="sExt" style="border:1px solid var(--line);padding:6px 12px">Включить второй экран (Расширить)</button>':''}</div>`;
+  const n=r=>L.map((x,i)=>screenRole(x)===r?`«${esc(scrName(x,i))}»`:null).filter(Boolean);const a=n('aud'),m=n('mir');
+  B.querySelector('#sSum').innerHTML=L.length<2?'Подключён один экран: по F5 показ пойдёт на нём. Подключите проектор — при запуске показа программа сама включит «Расширить».':`<b>Этот монитор</b> — режим докладчика.<br>${a.length?`<b>${a.join(', ')}</b> — презентация для зрителей.`:'<span style="color:#c43e1c">Ни один экран не выбран для зрителей.</span>'}${m.length?`<br><b>${m.join(', ')}</b> — копия режима докладчика.`:''}`;
+  B.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(q=>scrKey(q)===k);OPT.roles[k]=b.dataset.r;saveOpt();updOutInfo();
+    if(x){OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);if(b.dataset.r!=='off'&&(OUTL||SH.on)){openOutputs();setTimeout(refreshOuts,250);}else if(SH.on)paintShow(false);updOutBtn();}
+    renderScrM();if(!$('#outM').hidden)renderOutM();})));
+  B.querySelector('#sDet').addEventListener('click',async()=>{await detectScreens(true);renderScrM();});
+  B.querySelector('#sIdent').addEventListener('click',()=>identScreens());
+  const ex=B.querySelector('#sExt');if(ex)ex.addEventListener('click',async()=>{ex.disabled=true;ex.textContent='Включаю…';const r=await NAT.extend();await detectScreens(false);toast(r&&r.after>r.before?'Второй экран включён':'Второй экран не найден — проверьте кабель и питание',4000);renderScrM();});
+}
 /* версия и обновление — в верхней полосе программы */
 let UPD=null;
 function verUi(){const b=$('#verBtn');if(!b)return;$('#verTxt').textContent='v'+PP_VERSION;b.classList.toggle('new',!!UPD);b.title=UPD?`Доступна версия ${UPD.v} — нажмите, чтобы обновить`:NAT?'Версия программы — нажмите, чтобы проверить обновления':'Версия программы';}
@@ -3708,6 +3768,7 @@ function sampleDeck(){
   for(const r of saved){try{const it={...r,rt:{}};if(it.kind==='pdf')await loadPdf(it);if(it.sample&&it.deck&&JSON.stringify(it.deck).includes('Keynote')){it.deck=JSON.parse(JSON.stringify(it.deck).split('Keynote .keyx').join('Видео, картинки, сайты').split('да, сохранение в PPTX"}]}}]},{"fill"').join('да, сохранение в PPTX"}]}}]},{"fill"'));save(it);}S.items.push(it);}catch(e){console.warn('skip',r.name,e);}}
   if(!S.items.length){const s=sampleDeck();S.items.push(s);save(s);}
   S.sel=S.items[0]?.id||null;S.si=0;refresh('all');
+  setTimeout(reparseOld,600);
   updOutInfo();if('getScreenDetails' in window&&navigator.permissions){try{const st=await navigator.permissions.query({name:'window-management'});if(st.state==='granted')detectScreens(false);}catch(e){}}
 })();
 }

@@ -16,7 +16,7 @@ const LIBS = {
 let s = fs.readFileSync(path.join(root, "index.html"), "utf8");
 for (const [url, [mod, to]] of Object.entries(LIBS)) { fs.copyFileSync(nm(mod), path.join(web, to)); s = s.split(url).join(to); }
 // шрифты: только латиница и кириллица, только woff2
-const FAM = { manrope: [400, 500, 600, 700, 800], montserrat: [400, 700], "pt-sans": [400, 700], roboto: [400, 700], "open-sans": [400, 700], "playfair-display": [400, 700] };
+const FAM = { manrope: [400, 500, 600, 700, 800], montserrat: [300, 400, 500, 600, 700, 800, 900], "pt-sans": [400, 700], roboto: [100, 300, 400, 500, 700, 900], "open-sans": [400, 700], "playfair-display": [400, 700] };
 let css = "", nf = 0;
 for (const [id, ws] of Object.entries(FAM)) {
   const dir = path.dirname(nm("@fontsource/" + id + "/package.json"));
