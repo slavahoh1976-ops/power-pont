@@ -2592,11 +2592,16 @@ function scrList(){if(!screensD)return[];return [...screensD.screens].sort((a,b)
 let ROLE_OVR={};
 function extScreens(){return screensD?scrList().filter(q=>q!==screensD.currentScreen):[];}
 const autoRole=x=>extScreens().indexOf(x)===0?'aud':'mir';
-function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';const k=scrKey(x);if(ROLE_OVR[k])return ROLE_OVR[k];if(OPT.outMode!=='manual')return autoRole(x);const r=OPT.roles[k];if(r)return r;return autoRole(x);}
+/* «Вручную» — закон: на экран идёт ровно то, что выбрано в «Выходах». Программа ничего не подставляет сама.
+   Экран, для которого ничего не выбрано, — «Выкл». Если у монитора сменилось разрешение или место, узнаём его по имени. */
+function manualRole(x){const k=scrKey(x);if(OPT.roles[k])return OPT.roles[k];
+  const lb=x.label||'';if(lb&&scrList().filter(q=>(q.label||'')===lb).length===1){const old=Object.keys(OPT.roles).find(kk=>kk.split('|')[0]===lb);if(old){OPT.roles[k]=OPT.roles[old];saveOpt();return OPT.roles[k];}}
+  return 'off';}
+function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';if(OPT.outMode==='manual')return manualRole(x);const k=scrKey(x);if(ROLE_OVR[k])return ROLE_OVR[k];return autoRole(x);}
 /* выбор роли вручную: из «Авто» переходим во «Вручную», остальные экраны сохраняют то, что у них было */
 function setRole(k,r){if(OPT.outMode!=='manual'){for(const x of extScreens())OPT.roles[scrKey(x)]=autoRole(x);OPT.outMode='manual';}OPT.roles[k]=r;saveOpt();}
 function outModeSeg(){return `<div class="oseg wide omode">${[['auto','Авто'],['manual','Вручную']].map(([k,n])=>`<button data-om="${k}" class="${(OPT.outMode==='manual'?'manual':'auto')===k?'on':''}">${n}</button>`).join('')}</div><p class="ohint">${OPT.outMode==='manual'?'Для каждого экрана — что вы выбрали ниже.':'Монитор программы — режим докладчика, второй выход — слайды, третий и дальше — копия докладчика для спикера.'}</p>`;}
-function outModeBind(B,after){B.querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{OPT.outMode=b.dataset.om;saveOpt();updOutInfo();if(OUTL||SH.on){closeScreens();openOutputs();setTimeout(refreshOuts,250);}after();}));}
+function outModeBind(B,after){B.querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.om==='manual'&&OPT.outMode!=='manual'){for(const x of extScreens()){const k=scrKey(x);if(!OPT.roles[k])OPT.roles[k]=autoRole(x);}}OPT.outMode=b.dataset.om;saveOpt();updOutInfo();if(OUTL||SH.on){closeScreens();openOutputs();setTimeout(refreshOuts,250);}after();}));}
 function outSummary(){if(!screensD||screensD.screens.length<2)return 'Один экран: окно зрителей откроется отдельно — перетащите его на проектор';const L=scrList();const n=r=>L.map((x,i)=>screenRole(x)===r?scrName(x,i):null).filter(Boolean);const a=n('aud'),m=n('mir');return `Зрители: ${a.length?a.join(', '):'—'}${m.length?` · Докладчик: ${m.join(', ')}`:''}`;}
 function updOutInfo(){const e=$('#sOutInfo');if(e)e.textContent=screensD?outSummary():'Нажмите «Выходы», чтобы найти экраны';}
 async function detectScreens(ask){
@@ -2654,11 +2659,12 @@ async function startShow(from,mode){
   if(S.edit)commitEdit();closePop();
   if(SH.on){if(mode!=='auto'&&mode!==SH.mode)switchMode(mode);return;}
   if(NAT){try{await detectScreens(false);}catch(e){}}
-  if(NAT&&NAT.extend&&NAT.platform==='windows'&&!NAT.selftest){try{if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();console.log('extend',r);if(r&&r.after>r.before){await detectScreens(false);await new Promise(q=>setTimeout(q,300));toast('Второй экран включён в режиме «Расширить»',2500);}else toast(r&&r.why==='one-monitor'?'Проектор не подключён — показ на этом экране':'Второй экран не включился — проверьте, что проектор или монитор подключён и включён. Показ идёт на этом экране.',r&&r.why==='one-monitor'?2500:6000);}}catch(e){console.warn('extend',e);}}
+  if(NAT&&NAT.extend&&NAT.platform==='windows'&&!NAT.selftest&&(OPT.outMode!=='manual'||Object.values(OPT.roles).some(r=>r==='aud'||r==='mir'))){try{if(scrList().length<2){toast('Включаю второй экран в режиме «Расширить»…',2500);const r=await NAT.extend();console.log('extend',r);if(r&&r.after>r.before){await detectScreens(false);await new Promise(q=>setTimeout(q,300));toast('Второй экран включён в режиме «Расширить»',2500);}else toast(r&&r.why==='one-monitor'?'Проектор не подключён — показ на этом экране':'Второй экран не включился — проверьте, что проектор или монитор подключён и включён. Показ идёт на этом экране.',r&&r.why==='one-monitor'?2500:6000);}}catch(e){console.warn('extend',e);}}
   /* как PowerPoint: есть расширенный экран — здесь режим докладчика, там презентация; экран один — обычный показ */
   if(mode==='auto')mode=autoMode();
   /* в любом случае слайды для зрителей идут на второй выход — даже если выходы выключены или для экрана стояло «Выкл» */
-  ROLE_OVR={};if(mode==='presenter'){const E=extScreens();if(E.length&&!E.some(x=>screenRole(x)==='aud')){const k=scrKey(E[0]);ROLE_OVR[k]='aud';toast(`Слайды для зрителей — на «${scrName(E[0],scrList().indexOf(E[0]))}»`,3000);}}
+  ROLE_OVR={};if(mode==='presenter'&&OPT.outMode==='manual'){const E=extScreens();if(E.length&&!E.some(x=>screenRole(x)==='aud'))toast('Выходы «Вручную»: ни один экран не выбран для зрителей — слайды видны только здесь',4500);}
+  if(mode==='presenter'&&OPT.outMode!=='manual'){const E=extScreens();if(E.length&&!E.some(x=>screenRole(x)==='aud')){const k=scrKey(E[0]);ROLE_OVR[k]='aud';toast(`Слайды для зрителей — на «${scrName(E[0],scrList().indexOf(E[0]))}»`,3000);}}
   SH.seq=buildSeq();if(!SH.seq.length){toast('Нечего показывать — добавьте файлы');return;}
   let pos=0;if(from==='cur'){const ii=S.items.findIndex(i=>i.id===S.sel);pos=SH.seq.findIndex(([a,b])=>a===ii&&b>=S.si);if(pos<0)pos=SH.seq.findIndex(([a])=>a>=ii);if(pos<0)pos=0;}
   Object.assign(SH,{ft:{},curFile:null,fstart:null,gap:false,on:true,mode,pos,blank:OPT.sp&&OPT.sp.start?'splash':null,laser:false,ms:{},mm:{},sl:{},step:0,entry:true,spOn:false,spEnd:0,sndBlocked:false,pen:false,ink:{},w:{},acc:0,run:performance.now(),num:''});
@@ -3661,7 +3667,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.5';
+const PP_VERSION='1.1.6';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
