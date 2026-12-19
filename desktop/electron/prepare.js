@@ -1,5 +1,5 @@
 // Готовит папку web/ для программы: index.html из корня репозитория + библиотеки и шрифты внутрь,
-// чтобы Power Pont работал без интернета (на площадке его часто нет).
+// чтобы «Кафедра» работала без интернета (на площадке его часто нет).
 "use strict";
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..", ".."), web = path.join(__dirname, "web");

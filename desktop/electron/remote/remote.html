@@ -1,45 +1,35 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0e1016"><title>Power Pont — пульт</title>
+<meta name="theme-color" content="#0e1016"><title>Кафедра — пульт</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:#0e1016;color:#f3f2f1;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;height:100%}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-.top{display:flex;align-items:center;gap:10px;padding:10px 4px 6px}.tm{font:800 34px/1 -apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}.tm.ok{color:#3ddc84}.tm.warn{color:#ffc83d}.tm.over{color:#ff4b3e}
-.ck{margin-left:auto;font-size:20px;color:#a7a5a3;font-variant-numeric:tabular-nums}.st{font-size:13px;color:#a7a5a3;padding:0 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.air{display:inline-block;background:#e5484d;color:#fff;font:800 11px sans-serif;border-radius:5px;padding:2px 6px;margin-right:6px}
-.sl{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center}.sl img{width:100%;height:100%;object-fit:contain;display:block}.sl .ph{color:#605e5c;font-size:14px}
-.bl{position:absolute;left:8px;top:8px;background:#000;border:1px solid #c43e1c;color:#fff;font-size:12px;padding:3px 8px;border-radius:5px}
-.nx{font-size:13px;color:#a7a5a3;margin:8px 4px 4px}
-.nt{flex:1;min-height:80px;overflow:auto;background:#141414;border-radius:10px;padding:12px 14px;font-size:20px;line-height:1.4;white-space:pre-wrap}.nt:empty::before{content:"Заметок нет";color:#605e5c}
-.nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:10px 0 6px}.nav button{height:78px;border:0;border-radius:14px;font:800 22px sans-serif;color:#fff;background:#2b2f3b}.nav .nxt{background:linear-gradient(135deg,#ff7a3d,#ff3d6e)}
-.row{display:flex;gap:8px;margin-bottom:8px;overflow-x:auto}.row button{flex:none;border:1px solid rgba(255,255,255,.15);background:#1b1e27;color:#fff;border-radius:10px;padding:10px 12px;font:700 14px sans-serif}.row button.on{background:#ffd36b;color:#1b1e27}
-.msg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.msg button{border:1px solid rgba(255,211,107,.4);background:#2a2618;color:#ffd36b;border-radius:9px;padding:8px 10px;font:600 13px sans-serif}
-.off{position:fixed;inset:0;background:rgba(14,16,22,.92);display:none;place-items:center;text-align:center;padding:30px;font-size:17px;color:#c8c6c4}.off.on{display:grid}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0e1016;color:#f3f2f1;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.tm{text-align:center;font:800 clamp(56px,20vw,120px)/1 -apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.tm.ok{color:#3ddc84}.tm.warn{color:#ffc83d}.tm.over{color:#ff4b3e}
+.sl{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;flex:none}
+.sl img{width:100%;height:100%;object-fit:contain;display:block}.sl span{color:#605e5c;font-size:16px}
+.nav{flex:1;display:grid;grid-template-columns:1fr 1.6fr;gap:12px;min-height:150px}
+.nav button{border:0;border-radius:20px;font:800 clamp(56px,18vw,110px)/1 sans-serif;color:#fff;background:#2b2f3b;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.nav button small{font:700 clamp(15px,4.4vw,22px) sans-serif;opacity:.85}
+.nav button:active{transform:scale(.97);filter:brightness(1.2)}
+.nav .nx{background:linear-gradient(135deg,#ff7a3d,#ff3d6e)}
+.off{position:fixed;inset:0;background:#0e1016;display:none;place-items:center;text-align:center;padding:30px;font-size:18px;line-height:1.45;color:#c8c6c4}.off.on{display:grid}
 </style></head><body>
-<div class="top"><span class="tm" id="tm">0:00</span><span class="ck" id="ck"></span></div>
-<div class="st" id="st">Подключение…</div>
-<div class="sl"><img id="im" alt=""><span class="ph" id="ph">Показ не идёт</span><span class="bl" id="bl" hidden></span></div>
-<div class="nav"><button id="prev">◀ Назад</button><button class="nxt" id="next">Вперёд ▶</button></div>
-<div class="row"><button id="start">▶ Начать показ</button><button id="black">■ Чёрный</button><button id="splash">🖼 Заставка</button><button id="stop">✕ Завершить</button></div>
-<div class="msg" id="msg"></div>
-<div class="nx" id="nx"></div>
-<div class="nt" id="nt"></div>
-<div class="off" id="off">Нет связи с Power Pont.<br>Проверьте, что телефон в той же сети Wi-Fi, а пульт в программе включён.</div>
+<div class="tm" id="tm">—</div>
+<div class="sl"><img id="im" alt="" hidden><span id="ph">Показ не идёт</span></div>
+<div class="nav"><button id="prev" aria-label="Назад">◀<small>Назад</small></button><button class="nx" id="next" aria-label="Вперёд">▶<small>Вперёд</small></button></div>
+<div class="off" id="off"></div>
 <script>
-const base=location.pathname.replace(/\/$/,'');let ver=-1,fails=0,lastImg=0;
+const base=location.pathname.replace(/\/$/,'');let ver=-1,fails=0,lastImg=0,dead=false;
 const $=id=>document.getElementById(id);
-const Q=['Осталось 5 минут','Осталось 2 минуты','Заканчивайте','Вопросы из зала','Убрать сообщение'];
-$('msg').innerHTML=Q.map(t=>`<button data-m="${t}">${t==='Убрать сообщение'?'✕ ':'✉ '}${t}</button>`).join('');
-async function cmd(c,v){try{await fetch(base+'/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c,v})});if(navigator.vibrate)navigator.vibrate(15);setTimeout(poll,120);}catch(e){}}
-$('prev').onclick=()=>cmd('prev');$('next').onclick=()=>cmd('next');$('black').onclick=()=>cmd('black');$('splash').onclick=()=>cmd('splash');$('start').onclick=()=>cmd('start');$('stop').onclick=()=>{if(confirm('Завершить показ?'))cmd('stop');};
-$('msg').onclick=e=>{const b=e.target.closest('[data-m]');if(b)cmd('msg',b.dataset.m==='Убрать сообщение'?'':b.dataset.m);};
-async function poll(){try{const r=await fetch(base+'/state',{cache:'no-store'});const s=await r.json();fails=0;$('off').classList.remove('on');
-  $('tm').textContent=s.tm||'';$('tm').className='tm '+(s.tc||'');$('ck').textContent=s.ck||'';
-  $('st').innerHTML=s.on?`<span class="air">В ЭФИРЕ</span>${(s.name||'')+' · '+(s.pos||'')}`:'Показ не идёт'+(s.name?' · выбрана «'+s.name+'»':'');
-  $('nt').textContent=s.notes||'';$('nx').textContent=s.np?'Следующая презентация: '+s.np:'';
-  $('bl').hidden=!s.blank;$('bl').textContent=s.blank==='black'?'Зрители видят чёрный экран':s.blank==='splash'?'Зрители видят заставку':'';
-  $('black').classList.toggle('on',s.blank==='black');$('splash').classList.toggle('on',s.blank==='splash');$('start').hidden=s.on;$('stop').hidden=!s.on;
+function gone(t){dead=true;$('off').innerHTML=t;$('off').classList.add('on');}
+async function cmd(c){if(dead)return;try{const r=await fetch(base+'/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c})});if(r.status===403||r.status===404)return gone('Этот пульт отключён.<br>Отсканируйте новый QR-код в «Кафедре».');if(navigator.vibrate)navigator.vibrate(20);setTimeout(poll,120);}catch(e){}}
+$('prev').onclick=()=>cmd('prev');$('next').onclick=()=>cmd('next');
+async function poll(){if(dead)return;try{const r=await fetch(base+'/state',{cache:'no-store'});
+  if(r.status===403||r.status===404)return gone('Этот пульт отключён или уже подключён к другому телефону.<br>Отсканируйте новый QR-код в «Кафедре».');
+  const s=await r.json();fails=0;$('off').classList.remove('on');
+  $('tm').textContent=s.on?(s.tm||'0:00'):'—';$('tm').className='tm '+(s.tc||'');
   $('ph').hidden=s.on;$('im').hidden=!s.on;
-  if(s.on&&(s.ver!==ver||Date.now()-lastImg>2500)){ver=s.ver;lastImg=Date.now();const i=new Image();i.onload=()=>{$('im').src=i.src;};i.src=base+'/slide.jpg?v='+s.ver+'.'+Date.now();}
-}catch(e){if(++fails>3)$('off').classList.add('on');}}
+  if(s.on&&(s.ver!==ver||Date.now()-lastImg>2500)){ver=s.ver;lastImg=Date.now();const i=new Image();i.onload=()=>{$('im').src=i.src;};i.src=base+'/slide.jpg?v='+encodeURIComponent(s.ver)+'.'+Date.now();}
+}catch(e){if(++fails>3){$('off').innerHTML='Нет связи с «Кафедрой».<br>Телефон должен быть в той же сети Wi-Fi.';$('off').classList.add('on');}}}
 setInterval(poll,700);poll();
 </script></body></html>

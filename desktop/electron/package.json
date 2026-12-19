@@ -1,8 +1,8 @@
 {
   "name": "power-pont",
-  "productName": "Power Pont",
+  "productName": "Кафедра",
   "version": "1.0.0",
-  "description": "Power Pont — плейлист презентаций и видео любых кодеков (HAP, DXV, ProRes, HEVC, H.264), режим докладчика, NDI",
+  "description": "Кафедра — плейлист презентаций и видео любых кодеков (HAP, DXV, ProRes, HEVC, H.264), режим докладчика, NDI",
   "author": "slavahoh1976",
   "license": "UNLICENSED",
   "private": true,
@@ -30,7 +30,7 @@
   },
   "build": {
     "appId": "io.github.slavahoh1976-ops.power-pont",
-    "productName": "Power Pont",
+    "productName": "Кафедра",
     "copyright": "© 2026 slavahoh1976",
     "electronLanguages": [
       "ru",
@@ -72,14 +72,14 @@
     "fileAssociations": [
       {
         "ext": "pont",
-        "name": "Плейлист Power Pont",
-        "description": "Плейлист Power Pont",
+        "name": "Плейлист Кафедры",
+        "description": "Плейлист Кафедры",
         "role": "Editor"
       }
     ],
     "win": {
       "icon": "build/icon.ico",
-      "executableName": "Power-Pont",
+      "executableName": "Kafedra",
       "target": [
         {
           "target": "nsis",
@@ -102,8 +102,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Power Pont",
-      "uninstallDisplayName": "Power Pont",
+      "shortcutName": "Кафедра",
+      "uninstallDisplayName": "Кафедра",
       "installerLanguages": [
         "ru_RU"
       ],
@@ -112,10 +112,10 @@
       "uninstallerIcon": "build/icon.ico",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Power-Pont-Setup-${version}.exe"
+      "artifactName": "Kafedra-Setup-${version}.exe"
     },
     "portable": {
-      "artifactName": "Power-Pont-Portable-${version}.exe"
+      "artifactName": "Kafedra-Portable-${version}.exe"
     },
     "mac": {
       "icon": "build/icon.icns",
@@ -132,7 +132,7 @@
       "darkModeSupport": true,
       "extendInfo": {
         "NSHighResolutionCapable": true,
-        "NSAppleEventsUsageDescription": "Power Pont открывает презентации Keynote: просит Keynote сохранить файл в PPTX или PDF.",
+        "NSAppleEventsUsageDescription": "«Кафедра» открывает презентации Keynote: просит Keynote сохранить файл в PPTX или PDF.",
         "NSCameraUsageDescription": "Камера на слайде (живое видео в презентации).",
         "NSMicrophoneUsageDescription": "Живые субтитры и звук с микрофона."
       }

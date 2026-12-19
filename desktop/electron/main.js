@@ -1,9 +1,9 @@
-// Power Pont — настольная программа (Electron). Внутри — та же программа, что в web/index.html.
+// Кафедра — настольная программа (Electron). Внутри — та же программа, что в web/index.html.
 // Оболочка добавляет то, чего нет в браузере:
 //   • выходы прямо на дисплеи (окно без рамки ровно по дисплею, поверх всего — как в Resolume);
 //   • выход NDI (невидимое окно зрителей, каждый кадр уходит в сеть);
-//   • кликер из любой программы (на время показа PageDown/PageUp перехватывает Power Pont);
-//   • Keynote на Mac (Keynote сам сохраняет файл в PPTX или PDF, Power Pont открывает результат);
+//   • кликер из любой программы (на время показа PageDown/PageUp перехватывает «Кафедра»);
+//   • Keynote на Mac (Keynote сам сохраняет файл в PPTX или PDF, «Кафедра» открывает результат);
 //   • горячая папка, обычные окна «Сохранить» / «Выбрать папку», обновление с GitHub.
 "use strict";
 const { app, BrowserWindow, Menu, screen, session, shell, ipcMain, net, dialog, globalShortcut } = require("electron");
@@ -11,7 +11,9 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 
-const APP_TITLE = "Power Pont";
+const APP_TITLE = "Кафедра";
+/* программа переименована из Power Pont: настройки, плейлист и шрифты остаются в прежней папке */
+try { app.setPath("userData", path.join(app.getPath("appData"), "Power Pont")); } catch (e) { /* */ }
 const REPO = "slavahoh1976-ops/power-pont";
 const INDEX = path.join(__dirname, "web", "index.html");
 const PRELOAD = path.join(__dirname, "preload.js");
@@ -166,7 +168,7 @@ function createMain() {
     const web = { backgroundThrottling: false, spellcheck: false };
     if (name === "pp_ndi") {
       const w = Math.max(16, +f.width || 1920), h = Math.max(16, +f.height || 1080), sf = screen.getPrimaryDisplay().scaleFactor || 1;
-      let nm = "Power Pont"; try { nm = decodeURIComponent(f.ndiname || "") || nm; } catch (e) { /* как есть */ }
+      let nm = "Кафедра"; try { nm = decodeURIComponent(f.ndiname || "") || nm; } catch (e) { /* как есть */ }
       ndiPending = { name: nm, w, h, fps: Math.max(1, Math.min(60, +f.ndifps || 30)) };
       return { action: "allow", overrideBrowserWindowOptions: { show: false, frame: false, useContentSize: true, enableLargerThanScreen: true, width: Math.round(w / sf), height: Math.round(h / sf),
         backgroundColor: "#000000", skipTaskbar: true, title: "NDI — " + APP_TITLE, webPreferences: { ...web, offscreen: true } } };
@@ -188,7 +190,7 @@ function createMain() {
     win.setMenuBarVisibility(false);
     win.on("closed", () => { if (outs.get(name) === win) outs.delete(name); onDisp.delete(win); if (ndi.win === win) stopNdi(); });
     if (name === "pp_ndi") {
-      startNdi(win, ndiPending || { name: "Power Pont", w: 1920, h: 1080, fps: 30 }); ndiPending = null;
+      startNdi(win, ndiPending || { name: "Кафедра", w: 1920, h: 1080, fps: 30 }); ndiPending = null;
     }
     // окно выхода не забирает фокус: первое же нажатие в программе срабатывает сразу
     if (name.startsWith("pp_out_") && name !== "pp_out_aud") { const back = () => { if (main && !main.isDestroyed() && !main.isFocused()) main.focus(); }; setTimeout(back, 60); setTimeout(back, 400); win.on("focus", () => setTimeout(back, 0)); }
@@ -241,7 +243,7 @@ ipcMain.handle("pp-keynote", async (e, file, as) => {
     await new Promise((res, rej) => execFile("/usr/bin/osascript", [scpt, file, out, kind], { timeout: 300000 }, (err, so, se) => {
       if (!err) return res();
       const m = String(se || err.message);
-      if (/-1743|not allowed|не разреш/i.test(m)) return rej(new Error("нет разрешения управлять Keynote. Откройте «Системные настройки → Защита и безопасность → Конфиденциальность → Автоматизация» и включите Keynote для Power Pont"));
+      if (/-1743|not allowed|не разреш/i.test(m)) return rej(new Error("нет разрешения управлять Keynote. Откройте «Системные настройки → Защита и безопасность → Конфиденциальность → Автоматизация» и включите Keynote для Кафедра"));
       if (/-1728|-10814|can.t get application|Application isn.t running|не удается найти/i.test(m)) return rej(new Error("Keynote не установлен на этом Mac — установите его из App Store (бесплатно)"));
       rej(new Error("Keynote не смог сохранить файл: " + m.trim().slice(0, 300)));
     }));
@@ -286,7 +288,7 @@ ipcMain.handle("pp-read", async (e, p) => { const ext = path.extname(p).slice(1)
 
 /* ---------- сохранение файлов ---------- */
 ipcMain.handle("pp-save", async (e, name, ext, data) => {
-  const F = { pptx: ["Презентация PowerPoint", ["pptx"]], pdf: ["PDF", ["pdf"]], png: ["Картинка PNG", ["png"]], pont: ["Плейлист Power Pont", ["pont"]] }[ext];
+  const F = { pptx: ["Презентация PowerPoint", ["pptx"]], pdf: ["PDF", ["pdf"]], png: ["Картинка PNG", ["png"]], pont: ["Плейлист Кафедры", ["pont"]] }[ext];
   const r = await dialog.showSaveDialog(main, { title: "Сохранить", defaultPath: path.join(app.getPath("documents"), String(name || "file")), filters: F ? [{ name: F[0], extensions: F[1] }] : [] });
   if (r.canceled || !r.filePath) return null;
   await fs.promises.writeFile(r.filePath, Buffer.from(data));
@@ -299,7 +301,7 @@ ipcMain.handle("pp-update-kind", () => updateKind());
 function dlNode(url, tmp, onProg, hops) {
   const https = require("https");
   return new Promise((res, rej) => {
-    const rq = https.get(url, { headers: { "User-Agent": "Power-Pont/" + app.getVersion(), Accept: "application/octet-stream" }, timeout: 30000 }, (r) => {
+    const rq = https.get(url, { headers: { "User-Agent": "Kafedra/" + app.getVersion(), Accept: "application/octet-stream" }, timeout: 30000 }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) { r.resume(); if ((hops || 0) > 6) return rej(new Error("слишком много переадресаций")); return dlNode(new URL(r.headers.location, url).toString(), tmp, onProg, (hops || 0) + 1).then(res, rej); }
       if (r.statusCode !== 200) { r.resume(); return rej(new Error("ответ сервера " + r.statusCode)); }
       const total = +r.headers["content-length"] || 0, out = fs.createWriteStream(tmp); let got = 0, last = 0;
@@ -312,7 +314,7 @@ function dlNode(url, tmp, onProg, hops) {
   });
 }
 async function dlElectron(url, tmp, onProg) {
-  const r = await net.fetch(url, { redirect: "follow", credentials: "omit", headers: { "User-Agent": "Power-Pont/" + app.getVersion() } });
+  const r = await net.fetch(url, { redirect: "follow", credentials: "omit", headers: { "User-Agent": "Kafedra/" + app.getVersion() } });
   if (!r.ok) throw new Error("ответ сервера " + r.status);
   const total = +r.headers.get("content-length") || 0, out = fs.createWriteStream(tmp), rd = r.body.getReader(); let got = 0, last = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; if (!out.write(Buffer.from(value))) await new Promise((res) => out.once("drain", res)); got += value.length; const now = Date.now(); if (onProg && now - last > 200) { last = now; onProg(total ? got / total : -1); } }
@@ -339,10 +341,11 @@ async function macInstallZip(zip) {
   try { fs.accessSync(path.dirname(cur), fs.constants.W_OK); fs.accessSync(cur, fs.constants.W_OK); } catch (x) { ok = false; }
   if (!ok) { shell.showItemInFolder(neu); return "mac-manual"; }
   const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+  const dst = path.join(path.dirname(cur), path.basename(neu)); // новое имя программы (после переименования — «Кафедра.app»)
   const sh = path.join(dir, "install.sh");
   fs.writeFileSync(sh, ["#!/bin/sh", "while kill -0 " + process.pid + " 2>/dev/null; do sleep 0.3; done", "rm -rf " + q(cur + ".old"),
-    "mv " + q(cur) + " " + q(cur + ".old") + " && /usr/bin/ditto " + q(neu) + " " + q(cur) + " && rm -rf " + q(cur + ".old") + " || { rm -rf " + q(cur) + "; mv " + q(cur + ".old") + " " + q(cur) + "; }",
-    "/usr/bin/xattr -dr com.apple.quarantine " + q(cur) + " 2>/dev/null", "/usr/bin/open " + q(cur), "rm -rf " + q(dir)].join("\n") + "\n", { mode: 0o755 });
+    "mv " + q(cur) + " " + q(cur + ".old") + " && /usr/bin/ditto " + q(neu) + " " + q(dst) + " && rm -rf " + q(cur + ".old") + " || { rm -rf " + q(dst) + "; mv " + q(cur + ".old") + " " + q(cur) + "; }",
+    "/usr/bin/xattr -dr com.apple.quarantine " + q(dst) + " 2>/dev/null", "/usr/bin/open " + q(dst) + " || /usr/bin/open " + q(cur), "rm -rf " + q(dir)].join("\n") + "\n", { mode: 0o755 });
   spawn("/bin/sh", [sh], { detached: true, stdio: "ignore" }).unref();
   setTimeout(() => app.quit(), 400);
   return "mac";
@@ -372,7 +375,9 @@ ipcMain.on("pp-version", (e) => { e.returnValue = app.getVersion(); });
 /* Как PowerPoint: при запуске показа включаем второй экран в режиме «Расширить» (Win+P → Расширить).
    Если экран всего один — команда ничего не меняет. Ждём, пока система добавит экран (до 6 с). */
 /* ---------- пульт с телефона по Wi-Fi: страница + состояние + команды; адрес с секретным ключом ---------- */
-const RM = { srv: null, port: 0, tok: "", state: { on: false }, img: null, imgAt: 0, imgVer: null, outName: null };
+const RM = { srv: null, port: 0, tok: "", sess: null, dev: "", at: 0, state: { on: false }, img: null, imgAt: 0, imgVer: null, outName: null };
+/* одноразовая ссылка: новый ключ при каждом включении и по кнопке «Новая ссылка»; первый открывший телефон получает пропуск (cookie), остальным — отказ */
+function remoteNewKey() { RM.tok = require("crypto").randomBytes(12).toString("hex"); RM.sess = null; RM.dev = ""; RM.at = 0; }
 function lanIPs() { const r = []; for (const [n, a] of Object.entries(require("os").networkInterfaces())) for (const i of a || []) if (i.family === "IPv4" && !i.internal && !/^169\.254\./.test(i.address)) r.push({ ip: i.address, nic: n }); r.sort((a, b) => (/^192\.168\./.test(b.ip) - /^192\.168\./.test(a.ip)) || (/wi-?fi|wlan|беспровод/i.test(b.nic) - /wi-?fi|wlan|беспровод/i.test(a.nic))); return r; }
 async function remoteSlide() {
   const now = Date.now(); if (RM.img && RM.imgVer === RM.state.ver && now - RM.imgAt < 2000) return RM.img;
@@ -381,14 +386,20 @@ async function remoteSlide() {
 }
 function remoteStart() {
   if (RM.srv) return Promise.resolve(true);
-  RM.tok = RM.tok || require("crypto").randomBytes(5).toString("hex");
+  if (!RM.tok) remoteNewKey();
   const page = fs.readFileSync(path.join(__dirname, "remote", "remote.html"));
   RM.srv = require("http").createServer(async (req, res) => {
     const u = new URL(req.url, "http://x"); const pre = "/r/" + RM.tok;
-    if (!u.pathname.startsWith(pre)) { res.writeHead(404); return res.end("Power Pont: неверный адрес пульта — отсканируйте QR-код заново"); }
+    if (!u.pathname.startsWith(pre)) { res.writeHead(404); return res.end("Кафедра: неверный адрес пульта — отсканируйте QR-код заново"); }
     const sub = u.pathname.slice(pre.length) || "/";
     res.setHeader("Cache-Control", "no-store");
-    if (sub === "/" ) { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(page); }
+    const ck = (String(req.headers.cookie || "").match(/pps=([a-f0-9]+)/) || [])[1];
+    if (sub === "/") {
+      if (!RM.sess) { RM.sess = require("crypto").randomBytes(16).toString("hex"); RM.dev = String(req.headers["user-agent"] || "").replace(/.*\((.*?)\).*/, "$1").slice(0, 60); RM.at = Date.now(); res.setHeader("Set-Cookie", `pps=${RM.sess}; Path=/r/${RM.tok}; HttpOnly; SameSite=Strict`); if (main && !main.isDestroyed()) main.webContents.send("pp-remote-conn", { on: true, dev: RM.dev }); }
+      else if (ck !== RM.sess) { res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" }); return res.end("<meta name=viewport content='width=device-width'><body style='background:#0e1016;color:#ddd;font:18px sans-serif;padding:30px;text-align:center'>Пульт уже подключён к другому телефону.<br><br>Чтобы управлять с этого телефона, нажмите в «Кафедре» «Новая ссылка» и отсканируйте новый QR-код.</body>"); }
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(page);
+    }
+    if (!RM.sess || ck !== RM.sess) { res.writeHead(403); return res.end("forbidden"); }
     if (sub === "/state") { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" }); return res.end(JSON.stringify(RM.state)); }
     if (sub === "/slide.jpg") { const b = await remoteSlide(); if (!b) { res.writeHead(204); return res.end(); } res.writeHead(200, { "Content-Type": "image/jpeg" }); return res.end(b); }
     if (sub === "/cmd" && req.method === "POST") { let body = ""; req.on("data", (d) => { body += d; if (body.length > 4000) req.destroy(); }); req.on("end", () => { try { const c = JSON.parse(body || "{}"); if (main && !main.isDestroyed()) main.webContents.send("pp-remote-cmd", { c: String(c.c || ""), v: c.v == null ? "" : String(c.v).slice(0, 200) }); } catch (e) {} res.writeHead(200); res.end("ok"); }); return; }
@@ -399,12 +410,13 @@ function remoteStart() {
   });
 }
 function remoteStop() { if (RM.srv) { try { RM.srv.close(); } catch (e) {} RM.srv = null; } }
-ipcMain.handle("pp-remote", async (e, on) => {
-  if (!on) { remoteStop(); return { ok: true, on: false }; }
+ipcMain.handle("pp-remote", async (e, on, fresh) => {
+  if (!on) { remoteStop(); RM.tok = ""; RM.sess = null; return { ok: true, on: false }; }
+  if (fresh || !RM.srv) { remoteNewKey(); if (main && !main.isDestroyed()) main.webContents.send("pp-remote-conn", { on: false }); }
   const ok = await remoteStart(); if (!ok) return { ok: false, err: "не удалось открыть порт 8790–8810" };
   const urls = lanIPs().map((i) => ({ url: `http://${i.ip}:${RM.port}/r/${RM.tok}/`, nic: i.nic }));
   let qr = ""; try { if (urls[0]) qr = await require("qrcode").toString(urls[0].url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }); } catch (x) {}
-  return { ok: true, on: true, urls, qr };
+  return { ok: true, on: true, urls, qr, conn: !!RM.sess, dev: RM.dev };
 });
 ipcMain.handle("pp-remote-qr", async (e, url) => { try { return await require("qrcode").toString(url, { type: "svg", margin: 1 }); } catch (x) { return ""; } });
 ipcMain.on("pp-remote-state", (e, st) => { RM.state = st || { on: false }; });
@@ -528,7 +540,7 @@ ipcMain.handle("pp-ndi-stats", () => ndiStats());
 function selftest(dir) {
   const out = { ok: false, platform: process.platform, arch: process.arch, electron: process.versions.electron, steps: [] };
   const done = () => { try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "selftest.json"), JSON.stringify(out, null, 1)); } catch (e) { /* */ } setClicker(false); app.exit(out.ok ? 0 : 1); };
-  setTimeout(() => { out.steps.push("timeout"); done(); }, 170000);
+  setTimeout(() => { out.steps.push("timeout"); done(); }, 240000);
   main.webContents.on("console-message", (e, level, msg) => { if (level >= 2 && out.steps.length < 40) out.steps.push("console: " + String(msg).slice(0, 300)); });
   const step = (t) => out.steps.push(t);
   main.webContents.once("did-finish-load", async () => {
@@ -571,18 +583,29 @@ function selftest(dir) {
         out.ff.push(Object.assign({ codec }, t));
       }
       out.ffOk = out.ff.filter((x) => x.made !== false).every((x) => x.ok) && out.ff.some((x) => x.ok);
+      // видео, встроенное в PPTX: H.264 и WMV
+      step("pptx video");
+      try {
+        const v1 = path.join(os.tmpdir(), "pp-selftest-emb.mp4"), v2 = path.join(os.tmpdir(), "pp-selftest-emb.wmv");
+        await FFP.run(FF, ["-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=6", "-c:v", "libx264", "-pix_fmt", "yuv420p", v1], { timeout: 60000 });
+        await FFP.run(FF, ["-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=6", "-c:v", "wmv2", "-q:v", "4", v2], { timeout: 60000 });
+        out.pptxVideo = await js("window.__ppSelf.pptxVideoTest(" + JSON.stringify(v1) + "," + JSON.stringify(v2) + ")");
+      } catch (e) { out.pptxVideo = { ok: false, err: String(e) }; }
+      out.pptxVideoOk = !!(out.pptxVideo && out.pptxVideo.ok);
       out.ndiOk = !out.ndiCaps.ok || (out.ndi && out.ndi.frames > 0);
       step("remote");
       try {
-        const okR = await remoteStart();
-        const get = (pp, method, body) => new Promise((r) => { const rq = require("http").request({ host: "127.0.0.1", port: RM.port, path: "/r/" + RM.tok + pp, method: method || "GET", headers: body ? { "Content-Type": "application/json" } : {} }, (res) => { let b = ""; res.on("data", (d) => { b += d; }); res.on("end", () => r({ code: res.statusCode, body: b })); }); rq.on("error", (e) => r({ code: 0, body: String(e) })); if (body) rq.write(body); rq.end(); });
-        const pg = await get("/"); const bad = await new Promise((r) => require("http").get({ host: "127.0.0.1", port: RM.port, path: "/r/wrong/state" }, (res) => r(res.statusCode)).on("error", () => r(0)));
-        const st = await get("/state"); const cm = await get("/cmd", "POST", JSON.stringify({ c: "msg", v: "Проверка" }));
-        out.remote = { started: okR, port: RM.port, page: pg.code === 200 && /Power Pont — пульт/.test(pg.body), wrongKey: bad, state: st.code, cmd: cm.code, ips: lanIPs().length };
-        out.remoteOk = !!(okR && out.remote.page && bad === 404 && st.code === 200 && cm.code === 200);
+        remoteNewKey(); const okR = await remoteStart();
+        const get = (pp, method, body, cookie) => new Promise((r) => { const h = {}; if (body) h["Content-Type"] = "application/json"; if (cookie) h.Cookie = cookie; const rq = require("http").request({ host: "127.0.0.1", port: RM.port, path: "/r/" + RM.tok + pp, method: method || "GET", headers: h }, (res) => { let b = ""; res.on("data", (d) => { b += d; }); res.on("end", () => r({ code: res.statusCode, body: b, cookie: ((res.headers["set-cookie"] || [])[0] || "").split(";")[0] })); }); rq.on("error", (e) => r({ code: 0, body: String(e) })); if (body) rq.write(body); rq.end(); });
+        const pg = await get("/"); const ck = pg.cookie;
+        const st = await get("/state", "GET", null, ck); const cm = await get("/cmd", "POST", JSON.stringify({ c: "next" }), ck);
+        const other = await get("/"); const otherSt = await get("/state");
+        const oldTok = RM.tok; remoteNewKey(); const oldAfter = await new Promise((r) => require("http").get({ host: "127.0.0.1", port: RM.port, path: "/r/" + oldTok + "/state", headers: { Cookie: ck } }, (res) => r(res.statusCode)).on("error", () => r(0)));
+        out.remote = { started: okR, page: pg.code === 200 && /Кафедра — пульт/.test(pg.body), cookie: !!ck, state: st.code, cmd: cm.code, secondPhone: other.code, secondState: otherSt.code, oldLinkAfterNew: oldAfter, ips: lanIPs().length };
+        out.remoteOk = !!(okR && out.remote.page && ck && st.code === 200 && cm.code === 200 && other.code === 403 && otherSt.code === 403 && oldAfter === 404);
         remoteStop();
       } catch (e) { out.remote = { err: String(e) }; out.remoteOk = false; }
-      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail && out.remoteOk);
+      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail && out.remoteOk && out.pptxVideoOk);
     } catch (e) { out.error = String(e && e.stack || e); }
     done();
   });
