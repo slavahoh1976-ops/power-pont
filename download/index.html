@@ -36,6 +36,11 @@ section ol,section ul{margin:0;padding-left:20px}section li{margin:4px 0}
 .feat{columns:2;column-gap:28px}@media(max-width:760px){.feat{columns:1}}
 footer{text-align:center;color:#8a8d99;font-size:13px;padding:0 20px 40px}footer a{color:#5b5e6b}
 kbd{background:#f3f0eb;border:1px solid #ddd8cf;border-radius:5px;padding:0 6px;font-family:inherit;font-size:13px}
+.vl{position:absolute;top:20px;right:24px;height:28px;width:auto;z-index:1}
+@media(max-width:640px){.vl{position:static;display:block;margin:0 auto 22px;height:22px}}
+.appshot{display:block;margin-top:18px;border-radius:20px;overflow:hidden;background:#14161f;box-shadow:0 24px 60px rgba(20,22,31,.18);cursor:zoom-in}
+.appshot img{display:block;width:100%;height:auto;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.appshot:hover img{transform:scale(1.012)}
 </style>
 </head>
 <body>
@@ -43,6 +48,7 @@ kbd{background:#f3f0eb;border:1px solid #ddd8cf;border-radius:5px;padding:0 6px;
 <style>.vl-hub{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:2147483000;display:inline-flex;align-items:center;gap:8px;padding:9px 15px 9px 12px;border-radius:999px;background:rgba(12,13,17,.82);color:#fff!important;text-decoration:none!important;font:600 13px/1 -apple-system,"Segoe UI",Manrope,Roboto,Arial,sans-serif;letter-spacing:.01em;border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .15s,background .15s}.vl-hub:hover{background:rgba(12,13,17,.95);transform:translateY(-2px)}.vl-hub svg{width:14px;height:14px;fill:currentColor;opacity:.9}@media print{.vl-hub{display:none}}@media (max-width:520px){.vl-hub{padding:10px}.vl-hub span{display:none}}</style>
 
 <header>
+  <img class="vl" src="vl.webp" alt="VIDEO LAND" width="550" height="96">
   <img class="logo" src="icon.png" alt="Кафедра">
   <h1>Кафедра</h1>
   <div class="sub">Плейлист презентаций для мероприятий: PPTX, PDF, Keynote (Mac), видео и сайты, режим докладчика, NDI, кликер из любой программы</div>
@@ -79,6 +85,7 @@ kbd{background:#f3f0eb;border:1px solid #ddd8cf;border-radius:5px;padding:0 6px;
       <div class="size" id="sArm">111 МБ</div>
     </div>
   </div>
+  <a class="appshot" href="shot.webp" target="_blank" aria-label="Открыть скрин крупно"><img src="shot.webp" width="1600" height="1000" alt="Окно программы Кафедра" loading="lazy"></a>
 
   <div class="grid2">
     <section>
