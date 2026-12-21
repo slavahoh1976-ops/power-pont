@@ -431,6 +431,43 @@ function officeHas() {
   return false;
 }
 ipcMain.on("pp-office-has", (e) => { e.returnValue = officeHas(); });
+/* шрифты, установленные в системе: читаем папки шрифтов и имена семейств из самих файлов (таблица name) */
+let SYSFONTS = null;
+function fontDirs() {
+  const h = os.homedir(), d = [];
+  if (process.platform === "win32") { d.push(path.join(process.env.WINDIR || "C:\\Windows", "Fonts")); if (process.env.LOCALAPPDATA) d.push(path.join(process.env.LOCALAPPDATA, "Microsoft", "Windows", "Fonts")); }
+  else if (process.platform === "darwin") d.push("/System/Library/Fonts", "/System/Library/Fonts/Supplemental", "/Library/Fonts", path.join(h, "Library/Fonts"), "/Applications/Microsoft PowerPoint.app/Contents/Resources/DFonts");
+  else d.push("/usr/share/fonts", "/usr/local/share/fonts", path.join(h, ".fonts"), path.join(h, ".local/share/fonts"));
+  return d;
+}
+function sfntFamilies(file) {
+  const out = new Set(); let fd;
+  try {
+    fd = fs.openSync(file, "r"); const rd = (pos, len) => { const b = Buffer.alloc(len); const n = fs.readSync(fd, b, 0, len, pos); return b.subarray(0, n); };
+    const head = rd(0, 12); if (head.length < 12) return out;
+    let offs = [0]; if (head.readUInt32BE(0) === 0x74746366) { const n = Math.min(head.readUInt32BE(8), 32); const t = rd(12, n * 4); offs = []; for (let i = 0; i < n; i++) offs.push(t.readUInt32BE(i * 4)); }
+    for (const off of offs) {
+      const h = rd(off, 12); const nt = h.readUInt16BE(4); const dir = rd(off + 12, nt * 16); let no = 0, nl = 0;
+      for (let i = 0; i < nt; i++) if (dir.readUInt32BE(i * 16) === 0x6e616d65) { no = dir.readUInt32BE(i * 16 + 8); nl = dir.readUInt32BE(i * 16 + 12); }
+      if (!no || nl > 2e6) continue; const nb = rd(no, nl); const cnt = nb.readUInt16BE(2), so = nb.readUInt16BE(4); const got = {};
+      for (let i = 0; i < cnt; i++) { const r = 6 + i * 12; const pid = nb.readUInt16BE(r), lid = nb.readUInt16BE(r + 4), id = nb.readUInt16BE(r + 6), len = nb.readUInt16BE(r + 8), o = nb.readUInt16BE(r + 10);
+        if (id !== 1 && id !== 16) continue; let t = "";
+        if (pid === 3 || pid === 0) { for (let j = 0; j + 1 < len; j += 2) t += String.fromCharCode(nb.readUInt16BE(so + o + j)); } else if (pid === 1) t = nb.toString("latin1", so + o, so + o + len); else continue;
+        const pr = (pid === 3 && (lid === 0x409 || lid === 0x419)) ? 2 : 1; if (t && (!got[id] || pr > got[id].p)) got[id] = { t, p: pr }; }
+      const f = (got[16] || got[1] || {}).t; if (f && !/^\./.test(f)) out.add(f.trim());
+    }
+  } catch (e) { /* битый файл — пропускаем */ } finally { try { if (fd) fs.closeSync(fd); } catch (e) { /* */ } }
+  return out;
+}
+function systemFonts() {
+  if (SYSFONTS) return SYSFONTS;
+  const fams = new Set(); let files = 0;
+  const walk = (d, depth) => { let ls; try { ls = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ls) { const f = path.join(d, e.name); if (e.isDirectory()) { if (depth < 3) walk(f, depth + 1); } else if (/\.(ttf|otf|ttc|otc)$/i.test(e.name) && files < 6000) { files++; for (const x of sfntFamilies(f)) fams.add(x); } } };
+  for (const d of fontDirs()) walk(d, 0);
+  SYSFONTS = [...fams].sort((a, b) => a.localeCompare(b, "ru")); return SYSFONTS;
+}
+ipcMain.handle("pp-sysfonts", async () => { try { return systemFonts(); } catch (e) { return []; } });
 ipcMain.handle("pp-office-render", async (e, src, width, live) => {
   if (!src || !fs.existsSync(src)) return { ok: false, err: "нет файла" };
   const W = Math.max(960, Math.min(3840, width || 2560));
@@ -589,6 +626,15 @@ function selftest(dir) {
       out.autoMode = await js("window.__ppSelf.autoMode()"); if (displaysForPage().length > 1 && out.autoMode !== "presenter") out.autoOutFail = true;
       await wait(2500); out.autoOut = { displays: displaysForPage().length, windows: [...outs.values()].filter((w) => !w.isDestroyed() && w.isVisible()).length };
       if (out.autoOut.displays > 1 && out.autoOut.windows < 1) out.autoOutFail = true;
+      // PDF: картинки JPEG внутри страницы должны рисоваться
+      if (process.env.PP_PDFX) await js("window.__PDFX=" + process.env.PP_PDFX);
+      step("fonts"); out.fontDb = await js("window.__ppSelf.fontDbTest()"); out.fontDbOk = !!(out.fontDb && out.fontDb.ok);
+      out.sysFonts = await js("window.__ppSelf.sysFontsTest()"); out.sysFontsOk = out.sysFonts && out.sysFonts.n > 5;
+      step("pdf jpeg"); out.pdfJpeg = await js("window.__ppSelf.pdfJpegTest()"); out.pdfJpegOk = !!(out.pdfJpeg && out.pdfJpeg.ok);
+      if (process.env.PP_SELFTEST_PDF) { // проверка своих PDF: страницы — картинками в папку самопроверки
+        for (const [k, f] of process.env.PP_SELFTEST_PDF.split("|").entries()) { try { const pages = await js("window.__ppSelf.pdfRender(" + JSON.stringify(f) + ",60)"); fs.mkdirSync(dir, { recursive: true }); pages.forEach((d, i) => fs.writeFileSync(path.join(dir, "pdf" + k + "_" + (i + 1) + ".jpg"), Buffer.from(d.split(",")[1], "base64"))); step("pdf " + k + ": " + pages.length + " стр."); } catch (e) { step("pdf " + k + " ошибка: " + e); } }
+        if (process.env.PP_SELFTEST_QUICK) { out.ok = out.pdfJpegOk && out.fontDbOk && out.sysFontsOk; return done(); }
+      }
       // плейлист одним файлом: сохранить и открыть обратно
       step("playlist"); out.playlist = await js("window.__ppSelf.playlistRoundtrip()");
       // показ: окно зрителей + NDI + кликер
@@ -640,7 +686,7 @@ function selftest(dir) {
         out.remoteOk = !!(okR && out.remote.page && ck && st.code === 200 && cm.code === 200 && other.code === 403 && otherSt.code === 403 && oldAfter === 404);
         remoteStop();
       } catch (e) { out.remote = { err: String(e) }; out.remoteOk = false; }
-      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail && out.remoteOk && out.pptxVideoOk);
+      out.ok = !!(out.boot && out.playlist && out.playlist.ok && out.audience && out.clickerNext && out.clickerOff && out.ndiOk && out.ffOk && !out.autoOutFail && out.remoteOk && out.pptxVideoOk && out.pdfJpegOk && out.fontDbOk && out.sysFontsOk);
     } catch (e) { out.error = String(e && e.stack || e); }
     done();
   });
