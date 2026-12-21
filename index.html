@@ -397,13 +397,13 @@ svg{flex:none}
 .scr{border:2px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel);min-width:260px}
 .scr .mon{position:relative;border-radius:6px;display:grid;place-items:center;color:#fff;font:700 40px "Segoe UI",sans-serif;background:#8a8886}
 .scr .mon small{position:absolute;left:8px;bottom:6px;font:600 11px "Segoe UI",sans-serif;opacity:.9}
-.scr.r-main .mon{background:#252423}.scr.r-mir .mon{background:#605e5c}.scr.r-aud .mon{background:#c43e1c}.scr.r-off .mon{background:#c8c6c4;color:#8a8886}
+.scr.r-main .mon{background:#252423}.scr.r-mir .mon{background:#2f6fe4}.scr.r-mir{border-color:#2f6fe4}.seg.ro button,.oseg.ro button{opacity:.55;cursor:not-allowed}.seg.ro button.on,.oseg.ro button.on{opacity:1}.rnm{font-weight:700;font-size:12px;margin:2px 0 6px}.rnm.r-aud,.scr.r-aud .rnm{color:#c43e1c}.rnm.r-mir,.scr.r-mir .rnm{color:#2f6fe4}.rnm.r-off,.scr.r-off .rnm{color:#8a8886}.rk{display:inline-block;padding:0 7px;border-radius:5px;color:#fff;font-size:12px;font-weight:700}.rk.r-aud{background:#c43e1c}.rk.r-mir{background:#2f6fe4}.rk.r-off{background:#a19f9d}.f5p{list-style:none;margin:6px 0 0;padding:0}.f5p li{display:flex;align-items:center;gap:8px;margin:3px 0}.f5p .rdot{width:12px;height:12px;border-radius:3px;background:#a19f9d;flex:none}.f5p li.r-aud .rdot{background:#c43e1c}.f5p li.r-mir .rdot{background:#2f6fe4}.f5p li.r-main .rdot{background:#252423}.f5w{color:#c43e1c;margin:6px 0 0;font-weight:600}.olive.r-mir{background:#2f6fe4}#outBody .osum{background:rgba(255,255,255,.06);color:#e6e4e2;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;margin:10px 0}#outBody .osum b{color:#fff}#outBody .f5p li.r-main .rdot{background:#e6e4e2}#outBody .rnm.r-aud{color:#ff8a5c}#outBody .rnm.r-mir{color:#7fa8ff}#outBody .rnm.r-main{color:#e6e4e2}.scr.r-aud .mon{background:#c43e1c}.scr.r-off .mon{background:#c8c6c4;color:#8a8886}
 .scr.r-aud{border-color:#c43e1c}
 .scr .nm{font-weight:600;line-height:1.2}.scr .nm small{display:block;font-weight:400;color:var(--mut)}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{flex:1 1 auto;border-radius:0;padding:7px 10px;font-size:12px;font-weight:600;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
-.seg button.on[data-r=aud]{background:#c43e1c;color:#fff}.seg button.on[data-r=mir]{background:#252423;color:#fff}.seg button.on[data-r=off]{background:#c8c6c4;color:#252423}
+.seg button.on[data-r=aud]{background:#c43e1c;color:#fff}.seg button.on[data-r=mir]{background:#2f6fe4;color:#fff}.oseg.orole button.on[data-r=mir]{background:#2f6fe4;color:#fff}.oseg.orole button.on[data-r=off]{background:#8a8886;color:#fff}.seg button.on[data-r=off]{background:#c8c6c4;color:#252423}
 .lock{font-size:12px;font-weight:600;padding:8px;border-radius:6px;background:#252423;color:#fff;text-align:center}
 .osum{background:var(--rib);border-radius:8px;padding:10px 14px;line-height:1.6}
 .osum b{font-weight:600}
@@ -2675,7 +2675,14 @@ function manualRole(x){const k=scrKey(x);if(OPT.roles[k])return OPT.roles[k];
 function screenRole(x){if(!screensD)return null;if(x===screensD.currentScreen)return 'main';if(OPT.outMode==='manual')return manualRole(x);const k=scrKey(x);if(ROLE_OVR[k])return ROLE_OVR[k];return autoRole(x);}
 /* выбор роли вручную: из «Авто» переходим во «Вручную», остальные экраны сохраняют то, что у них было */
 function setRole(k,r){if(OPT.outMode!=='manual'){for(const x of extScreens())OPT.roles[scrKey(x)]=autoRole(x);OPT.outMode='manual';}OPT.roles[k]=r;saveOpt();}
-function outModeSeg(){return `<div class="oseg wide omode">${[['auto','Авто'],['manual','Вручную']].map(([k,n])=>`<button data-om="${k}" class="${(OPT.outMode==='manual'?'manual':'auto')===k?'on':''}">${n}</button>`).join('')}</div><p class="ohint">${OPT.outMode==='manual'?'Для каждого экрана — что вы выбрали ниже.':'Монитор программы — режим докладчика, второй выход — слайды, третий и дальше — копия докладчика для спикера.'}</p>`;}
+/* роли экранов — одни слова и цвета везде (окно «Выходы» и меню выхода) */
+const RNAME={main:'Пульт оператора',aud:'Слайды для зала',mir:'Экран спикера',off:'Ничего'};
+const RSHORT={aud:'Зал',mir:'Спикер',off:'Ничего'};
+const RHINT={main:'ваш монитор: режим докладчика с заметками и следующим слайдом',aud:'презентация на весь экран — то, что видят зрители',mir:'копия режима докладчика для того, кто выступает',off:'на этот экран ничего не выводится'};
+/* что будет по F5 — простым списком */
+function f5Plan(){const L=scrList();if(!L.length)return '';if(L.length<2)return '<b>Подключён один экран.</b> По F5 слайды пойдут на весь этот экран. Подключите проектор — и программа сама включит его.';
+  return '<b>По F5 (Показ):</b><ul class="f5p">'+L.map((x,i)=>{const r=screenRole(x);return `<li class="r-${r}"><span class="rdot"></span><b>${i+1}. ${esc(scrName(x,i))}</b> — ${RNAME[r]||r}</li>`;}).join('')+'</ul>'+(L.some(x=>screenRole(x)==='aud')?'':'<p class="f5w">Ни один экран не выбран «Залом» — зрители слайдов не увидят.</p>');}
+function outModeSeg(){return `<div class="oseg wide omode">${[['auto','Авто'],['manual','Вручную']].map(([k,n])=>`<button data-om="${k}" class="${(OPT.outMode==='manual'?'manual':'auto')===k?'on':''}">${n}</button>`).join('')}</div><p class="ohint">${OPT.outMode==='manual'?'<b>Вручную:</b> на каждый экран идёт ровно то, что вы выбрали ниже. Программа ничего не меняет сама.':'<b>Авто:</b> ваш монитор — пульт оператора, второй экран — слайды для зала, третий и дальше — экран спикера. Хотите иначе — нажмите «Вручную».'}</p>`;}
 function outModeBind(B,after){B.querySelectorAll('[data-om]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.om==='manual'&&OPT.outMode!=='manual'){for(const x of extScreens()){const k=scrKey(x);if(!OPT.roles[k])OPT.roles[k]=autoRole(x);}}OPT.outMode=b.dataset.om;saveOpt();updOutInfo();if(OUTL||SH.on){closeScreens();openOutputs();setTimeout(refreshOuts,250);}after();}));}
 function outSummary(){if(!screensD||screensD.screens.length<2)return 'Один экран: окно зрителей откроется отдельно — перетащите его на проектор';const L=scrList();const n=r=>L.map((x,i)=>screenRole(x)===r?scrName(x,i):null).filter(Boolean);const a=n('aud'),m=n('mir');return `Зрители: ${a.length?a.join(', '):'—'}${m.length?` · Докладчик: ${m.join(', ')}`:''}`;}
 function updOutInfo(){const e=$('#sOutInfo');if(e)e.textContent=screensD?outSummary():'Нажмите «Выходы», чтобы найти экраны';}
@@ -3338,6 +3345,7 @@ const KV={db:null,async open(){try{this.db=await new Promise((res,rej)=>{const r
 const SP={blob:null,url:null,ver:0};
 OPT.sp=Object.assign({bg:'#000000',mode:'fit',title:'',next:true,cd:'none',min:5,at:'10:00',label:'Начало через',cs:1,end:'stay',start:false,snd:false},OPT.sp||{});
 if(!window.PP_NATIVE)try{document.head.insertAdjacentHTML('beforeend',fontLinks());}catch(e){}
+if(window.PP_NATIVE&&PP_NATIVE.gfx)PP_NATIVE.gfx().then(g=>{window.GFX_SAFE=!!(g&&g.safe);}).catch(()=>{});
 KV.open().then(async()=>{ufLoad().catch(()=>{});loadSysFonts();setTimeout(fontsChanged,4000);const b=await KV.get('splash');if(b){SP.blob=b;SP.url=URL.createObjectURL(b);SP.ver++;}});
 function spTarget(){const o=OPT.sp;if(o.cd==='min')return Date.now()+Math.max(0,+o.min||0)*60000;if(o.cd==='at'){const [h,m]=String(o.at||'0:0').split(':').map(Number);const d=new Date();d.setHours(h||0,m||0,0,0);return d.getTime();}return 0;}
 function spLeft(){return SH.spEnd?Math.max(0,SH.spEnd-Date.now()):0;}
@@ -3763,7 +3771,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.8';
+const PP_VERSION='1.1.9';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -4074,8 +4082,9 @@ function renderOutM(){
   }else{
     h+=outModeSeg();
     L.forEach((x,i)=>{const r=screenRole(x);const o=OUTS.find(o=>alive(o)&&o.s===x);const [W,H]=px(x);const main=r==='main';const d=x.devicePixelRatio||1;
-      h+=`<div class="odisp${o?' on':''}${main?' main':''}" data-k="${esc(scrKey(x))}"><div class="oscr">${i+1}</div><div class="oinf"><div>${esc(scrName(x,i))}${x.isPrimary?' (основной)':''}${o?` <span class="olive">${o.role==='mir'?'ДОКЛАДЧИК':'ВЫХОД'}</span>`:''}</div><div class="dim">${W}×${H}${d!==1?' · масштаб '+Math.round(d*100)+'%':''}${x.hz?' · '+Math.round(x.hz)+' Гц':''}</div>${main?'<div class="dim">здесь окно программы — режим докладчика</div>':''}</div></div>`;
-      if(!main)h+=`<div class="oseg orole" data-k="${esc(scrKey(x))}">${[['aud','Главный экран'],['mir','Режим докладчика'],['off','Ничего']].map(([k,n])=>`<button data-r="${k}" class="${r===k?'on':''}">${n}</button>`).join('')}</div>`;});
+      h+=`<div class="odisp${o?' on':''}${main?' main':''}" data-k="${esc(scrKey(x))}"><div class="oscr">${i+1}</div><div class="oinf"><div>${esc(scrName(x,i))}${x.isPrimary?' (основной)':''}${o?` <span class="olive r-${o.role}">${o.role==='mir'?'СПИКЕР':'ЗАЛ'} · В ЭФИРЕ</span>`:''}</div><div class="dim">${W}×${H}${d!==1?' · масштаб '+Math.round(d*100)+'%':''}${x.hz?' · '+Math.round(x.hz)+' Гц':''}</div><div class="dim rnm r-${r}">${RNAME[r]}${main?' — здесь окно программы':''}</div></div></div>`;
+      if(!main)h+=`<div class="oseg orole${OPT.outMode!=='manual'?' ro':''}" data-k="${esc(scrKey(x))}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}" title="${RHINT[k]}">${RSHORT[k]}</button>`).join('')}</div>`;});
+    h+=`<div class="osum">${f5Plan()}</div>`;
     if(L.length<2)h+=`<p class="ohint">Подключите второй монитор, проектор или LED-процессор (HDMI / DP) — он сразу появится в этом списке.</p>`;
   }
   const F=OPT.outFit;const a=audOuts().find(o=>!o.ndi&&o.s)||null;const ds=a?a.s:(sm?(L.find(x=>screenRole(x)!=='main')||L[0]):null);const [dw,dh]=ds?px(ds):[1920,1080];
@@ -4086,12 +4095,14 @@ function renderOutM(){
   h+=`<div class="orow"><button class="obtn${blk?' danger':''}" id="oBlk"${any?'':' disabled'}>■ ${blk?'Убрать чёрный':'Затемнить'}</button><button class="obtn${OTEST?' danger':''}" id="oTest"${any?'':' disabled'}>Тестовая таблица</button>${live?'<button class="obtn danger" id="oOff" title="Ctrl+Shift+D (⌘+Shift+D на Mac) — работает, даже если выход закрыл программу">Выключить экран · Ctrl+Shift+D</button>':''}</div>`;
   h+=`<div class="orow"><button class="obtn" id="oLay">▦ Раскладка режима докладчика…</button></div><p class="ohint">Если выход закрыл программу — Ctrl+Shift+D (⌘+Shift+D на Mac) или Esc выключит его.</p>`;
   if(NAT)h+=`<label class="ochk"><input type="checkbox" id="oAuto"${OPT.outAuto?' checked':''}> Включать видеовыход сам — при запуске программы и при подключении экрана</label>`;
-  if(NAT&&NAT.platform==='windows')h+=`<p class="ohint">При запуске показа программа сама включает второй экран в режиме «Расширить»: здесь — режим докладчика, на втором выходе — слайды, на третьем — копия докладчика для спикера.</p>`;
+  if(NAT&&NAT.gfx)h+=`<label class="ochk"><input type="checkbox" id="oGfx"${window.GFX_SAFE?' checked':''}> Безопасная графика — если окно рябит полосами или текст рассыпается (программа перезапустится)</label>`;
+  if(NAT&&NAT.platform==='windows')h+=`<p class="ohint">При запуске показа программа сама включает второй экран в режиме «Расширить» (Windows), если он подключён, но не включён.</p>`;
   const nd=(ndiSt&&ndiSt.on)||OPT.ndi.on;B.dataset.tab=B.dataset.tab||'scr';B.innerHTML=`<div class="otabs"><button data-ot="scr">Экраны</button><button data-ot="ndi">NDI${nd?' <i class="ondot"></i>':''}</button></div><div class="osc">${h}</div>`;
   B.querySelectorAll('[data-ot]').forEach(b=>{b.classList.toggle('on',b.dataset.ot===B.dataset.tab);b.addEventListener('click',()=>{B.dataset.tab=b.dataset.ot;renderOutM();});});
   const reopen=()=>{OUTL=true;closeScreens();openOutputs();setTimeout(refreshOuts,250);};
   outModeBind(B,renderOutM);
-  B.querySelectorAll('.orole').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(s=>scrKey(s)===k);if(!x)return;setRole(k,b.dataset.r);updOutInfo();
+  const gx=B.querySelector('#oGfx');if(gx)gx.addEventListener('change',async()=>{if(SH.on){gx.checked=!gx.checked;toast('Сначала завершите показ',2500);return;}toast('Перезапускаю программу…',2000);setTimeout(()=>NAT.gfx(gx.checked),400);});
+  B.querySelectorAll('.orole').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(OPT.outMode!=='manual'){toast('Сейчас «Авто» — выбирает программа. Нажмите «Вручную», чтобы выбрать самому',3500);return;}const k=g.dataset.k;const x=L.find(s=>scrKey(s)===k);if(!x)return;setRole(k,b.dataset.r);updOutInfo();
     OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);
     if(b.dataset.r!=='off'&&(OUTL||SH.on||OPT.outAuto))reopen();else{if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;updOutBtn();if(SH.on)paintShow(false);}
     renderOutM();})));
@@ -4139,15 +4150,14 @@ async function openScrM(){$('#scrM').hidden=false;if('getScreenDetails' in windo
 function renderScrM(){
   const B=$('#scrBody');if($('#scrM').hidden)return;
   if(!('getScreenDetails' in window)||!screensD){B.innerHTML=`<p>Список экранов есть в настольной версии «Кафедры»${'getScreenDetails' in window?' и в Chrome после разрешения «Управление окнами»':''}.</p><p style="color:var(--mut)">Без этого всё работает: этот монитор — режим докладчика, окно зрителей откроется отдельно — перетащите его на проектор.</p>${'getScreenDetails' in window?'<button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны</button>':''}`;const b=B.querySelector('#sDet');if(b)b.addEventListener('click',async()=>{await detectScreens(true);renderScrM();});return;}
-  const L=scrList();const maxW=Math.max(...L.map(x=>x.width));const ROLE={aud:'Зрители',mir:'Докладчик',off:'Выкл'};
-  B.innerHTML=`<div style="max-width:360px">${outModeSeg()}</div><p style="margin:0 0 4px;color:var(--mut)">Экраны нарисованы так, как стоят у вас. Нажмите на роль у экрана, чтобы выбрать вручную.</p>
-  <div class="scrs">${L.map((x,i)=>{const r=screenRole(x);const d=x.devicePixelRatio||1;const w=Math.max(120,Math.round(170*x.width/maxW));const h=Math.round(w*x.height/x.width);const live=OUTS.some(o=>alive(o)&&o.s===x);return `<div class="scr r-${r}"><div class="mon" style="width:${w}px;height:${Math.min(140,h)}px">${i+1}<small>${Math.round(x.width*d)}×${Math.round(x.height*d)}</small></div><div class="nm">${esc(scrName(x,i))}${live?' <span class="olive">ВЫХОД</span>':''}<small>${r==='main'?'этот монитор':x.isPrimary?'основной в системе':'внешний'}</small></div>${r==='main'?'<div class="lock">Докладчик · всегда</div>':`<div class="seg" data-k="${esc(scrKey(x))}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}">${ROLE[k]}</button>`).join('')}</div>`}</div>`;}).join('')}</div>
+  const L=scrList();const maxW=Math.max(...L.map(x=>x.width));const ROLE=RSHORT;const ro=OPT.outMode!=='manual';
+  B.innerHTML=`<div style="max-width:360px">${outModeSeg()}</div><p style="margin:0 0 4px;color:var(--mut)">Экраны нарисованы так, как стоят у вас. Цвет — что на экране: <span class="rk r-aud">зал</span> <span class="rk r-mir">спикер</span> <span class="rk r-off">ничего</span>.</p>
+  <div class="scrs">${L.map((x,i)=>{const r=screenRole(x);const d=x.devicePixelRatio||1;const w=Math.max(120,Math.round(170*x.width/maxW));const h=Math.round(w*x.height/x.width);const live=OUTS.some(o=>alive(o)&&o.s===x);return `<div class="scr r-${r}"><div class="mon" style="width:${w}px;height:${Math.min(140,h)}px">${i+1}<small>${Math.round(x.width*d)}×${Math.round(x.height*d)}</small></div><div class="nm">${esc(scrName(x,i))}${live?' <span class="olive">ВЫХОД</span>':''}<small>${r==='main'?'этот монитор':x.isPrimary?'основной в системе':'внешний'}</small></div><div class="rnm">${RNAME[r]}</div>${r==='main'?'<div class="lock">Пульт оператора · всегда</div>':`<div class="seg${ro?' ro':''}" data-k="${esc(scrKey(x))}" title="${ro?'В «Авто» выбирает программа. Чтобы выбрать самому — нажмите «Вручную»':''}">${['aud','mir','off'].map(k=>`<button data-r="${k}" class="${r===k?'on':''}" title="${RHINT[k]}">${ROLE[k]}</button>`).join('')}</div>`}</div>`;}).join('')}</div>
   <div class="osum" id="sSum"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="sm" id="sLay" style="border:1px solid var(--line);padding:6px 12px">▦ Раскладка режима докладчика…</button><button class="sm" id="sIdent" style="border:1px solid var(--line);padding:6px 12px">Показать номера на экранах</button><button class="sm" id="sDet" style="border:1px solid var(--line);padding:6px 12px">Найти экраны заново</button>${L.length<2&&NAT&&NAT.extend&&NAT.platform==='windows'?'<button class="sm" id="sExt" style="border:1px solid var(--line);padding:6px 12px">Включить второй экран (Расширить)</button>':''}</div>`;
-  const n=r=>L.map((x,i)=>screenRole(x)===r?`«${esc(scrName(x,i))}»`:null).filter(Boolean);const a=n('aud'),m=n('mir');
-  B.querySelector('#sSum').innerHTML=L.length<2?'Подключён один экран: по F5 показ пойдёт на нём. Подключите проектор — при запуске показа программа сама включит «Расширить».':`<b>Этот монитор</b> — режим докладчика.<br>${a.length?`<b>${a.join(', ')}</b> — презентация для зрителей.`:'<span style="color:#c43e1c">Ни один экран не выбран для зрителей.</span>'}${m.length?`<br><b>${m.join(', ')}</b> — копия режима докладчика.`:''}`;
+  B.querySelector('#sSum').innerHTML=f5Plan();
   outModeBind(B,()=>{renderScrM();if(!$('#outM').hidden)renderOutM();});
-  B.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const k=g.dataset.k;const x=L.find(q=>scrKey(q)===k);setRole(k,b.dataset.r);updOutInfo();
+  B.querySelectorAll('.seg[data-k]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(OPT.outMode!=='manual'){toast('Сейчас «Авто» — выбирает программа. Нажмите «Вручную», чтобы выбрать самому',3500);return;}const k=g.dataset.k;const x=L.find(q=>scrKey(q)===k);setRole(k,b.dataset.r);updOutInfo();
     if(x){OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);if(b.dataset.r!=='off'&&(OUTL||SH.on)){openOutputs();setTimeout(refreshOuts,250);}else if(SH.on)paintShow(false);updOutBtn();}
     renderScrM();if(!$('#outM').hidden)renderOutM();})));
   B.querySelector('#sDet').addEventListener('click',async()=>{await detectScreens(true);renderScrM();});

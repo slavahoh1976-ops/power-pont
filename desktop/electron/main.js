@@ -34,6 +34,10 @@ let ffServer = null;
 
 // видео со звуком запускаются сами (окна зрителей открываются без щелчка)
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+/* «Безопасная графика»: если окно рябит, текст рассыпается полосами — рисовать текст и картинки процессором (видео и выходы остаются на видеокарте) */
+const GFX_FILE = () => path.join(app.getPath("userData"), "gfx.json");
+let GFX = { safe: false }; try { GFX = Object.assign(GFX, JSON.parse(fs.readFileSync(GFX_FILE(), "utf8"))); } catch (e) { /* */ }
+if (GFX.safe) { app.commandLine.appendSwitch("disable-gpu-rasterization"); app.commandLine.appendSwitch("disable-zero-copy"); app.commandLine.appendSwitch("force-gpu-mem-available-mb", "4096"); }
 
 const FIRST = app.requestSingleInstanceLock();
 if (!FIRST) app.quit();
@@ -467,6 +471,7 @@ function systemFonts() {
   for (const d of fontDirs()) walk(d, 0);
   SYSFONTS = [...fams].sort((a, b) => a.localeCompare(b, "ru")); return SYSFONTS;
 }
+ipcMain.handle("pp-gfx", async (e, safe) => { if (safe === undefined) return GFX; GFX.safe = !!safe; try { fs.writeFileSync(GFX_FILE(), JSON.stringify(GFX)); } catch (er) { return { ok: false }; } app.relaunch(); app.exit(0); return { ok: true }; });
 ipcMain.handle("pp-sysfonts", async () => { try { return systemFonts(); } catch (e) { return []; } });
 ipcMain.handle("pp-office-render", async (e, src, width, live) => {
   if (!src || !fs.existsSync(src)) return { ok: false, err: "нет файла" };
