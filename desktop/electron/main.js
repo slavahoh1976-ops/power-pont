@@ -431,7 +431,7 @@ function officeHas() {
   return false;
 }
 ipcMain.on("pp-office-has", (e) => { e.returnValue = officeHas(); });
-ipcMain.handle("pp-office-render", async (e, src, width) => {
+ipcMain.handle("pp-office-render", async (e, src, width, live) => {
   if (!src || !fs.existsSync(src)) return { ok: false, err: "нет файла" };
   const W = Math.max(960, Math.min(3840, width || 2560));
   const out = path.join(app.getPath("temp"), "pp-office-" + Date.now() + "-" + Math.round(Math.random() * 1e6)); fs.mkdirSync(out, { recursive: true });
@@ -449,30 +449,65 @@ ipcMain.handle("pp-office-render", async (e, src, width) => {
       "  $sw=$p.PageSetup.SlideWidth; $sh=$p.PageSetup.SlideHeight; $H=[int]([math]::Round($W*$sh/$sw))",
       "  $n=$p.Slides.Count",
       "  for($i=1;$i -le $n;$i++){ $p.Slides.Item($i).Export((Join-Path $dst ('s'+$i+'.png')),'PNG',$W,$H) }",
+      // слайды с видео и анимацией: прячем «живые» фигуры и рисуем фон ещё раз — поверх программа покажет только живое
+      "  if($args.Count -gt 3 -and (Test-Path $args[3])){",
+      "    $L=Get-Content -Raw -Encoding UTF8 $args[3] | ConvertFrom-Json",
+      "    foreach($e in @($L)){ try {",
+      "      $s=$p.Slides.Item([int]$e.i); $want=@($e.ids).Count; $hid=0",
+      "      foreach($shp in @($s.Shapes)){ $hit=(@($e.ids) -contains [int]$shp.Id)",
+      "        if($hit){ $shp.Visible=0; $hid++ } }",
+      "      if($hid -eq $want){ $s.Export((Join-Path $dst ('b'+$e.i+'.png')),'PNG',$W,$H); Write-Output ('BG '+$e.i) } else { Write-Output ('NOBG '+$e.i+' '+$hid+'/'+$want) }",
+      "    } catch { Write-Output ('NOBG '+$e.i+' err') } }",
+      "    $p.Saved=-1",
+      "  }",
       "  Write-Output ('OK '+$n)",
       "} finally { $p.Close(); if(-not $was -and $app.Presentations.Count -eq 0 -and $app.ProtectedViewWindows.Count -eq 0){ $app.Quit() } }"
     ].join("\r\n"), "utf8");
-    const r = await run(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, src, out, String(W)]);
+    const lj = path.join(out, "live.json"); if (Array.isArray(live) && live.length) fs.writeFileSync(lj, JSON.stringify(live.map((x) => ({ i: x.i, ids: x.ids }))), "utf8");
+    const r = await run(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, src, out, String(W), lj]);
     const m = r.out.match(/OK (\d+)/);
     if (!m) return { ok: false, err: (r.se || r.err || r.out).trim().split("\n").slice(-2).join(" ") };
-    const files = []; for (let i = 1; i <= +m[1]; i++) { const f = path.join(out, "s" + i + ".png"); files.push(fs.existsSync(f) ? f : null); }
-    return { ok: true, files, dir: out };
+    const files = [], bg = []; for (let i = 1; i <= +m[1]; i++) { const f = path.join(out, "s" + i + ".png"); files.push(fs.existsSync(f) ? f : null); const b = path.join(out, "b" + i + ".png"); bg.push(/BG /.test(r.out) && new RegExp("^BG " + i + "\\s*$", "m").test(r.out) && fs.existsSync(b) ? b : null); }
+    return { ok: true, files, bg, dir: out, log: (r.out.match(/^NOBG .*$/gm) || []).join("; ") };
   }
   if (process.platform === "darwin") {
-    const scpt = `set src to POSIX file "${src.replace(/"/g, '\\"')}"
-set dst to POSIX file "${out}"
+    const q = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    const L = (Array.isArray(live) ? live : []).filter((x) => x.names && x.names.length);
+    const out2 = path.join(out, "bg"); if (L.length) fs.mkdirSync(out2, { recursive: true });
+    const scpt = `set src to POSIX file ${q(src)}
+set dst to POSIX file ${q(out)}
 tell application "Microsoft PowerPoint"
   open src
   set p to active presentation
   save p in dst as save as PNG
+  set okList to {}
+  ${L.length ? `set hideList to {${L.map((x) => `{${x.i}, {${x.names.map(q).join(", ")}}}`).join(", ")}}
+  repeat with pr in hideList
+    set si to item 1 of pr
+    set cnt to 0
+    repeat with nm in (item 2 of pr)
+      try
+        set visible of shape (contents of nm) of slide si of p to false
+        if (visible of shape (contents of nm) of slide si of p) is false then set cnt to cnt + 1
+      end try
+    end repeat
+    if cnt = (count of (item 2 of pr)) then set end of okList to si
+  end repeat
+  save p in (POSIX file ${q(out2)}) as save as PNG` : ""}
   close p saving no
+  set AppleScript's text item delimiters to ","
+  return "OK:" & (okList as text)
 end tell`;
     const r = await run("osascript", ["-e", scpt]);
     if (r.err) return { ok: false, err: (r.se || r.err).trim() };
     // PowerPoint кладёт «Слайд1.png… / Slide1.png…» в папку (иногда во вложенную)
-    const all = []; const walk = (d) => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) walk(f); else if (/\.png$/i.test(n)) all.push(f); } }; walk(out);
-    all.sort((a, b) => (+(path.basename(a).match(/(\d+)/) || [0, 0])[1]) - (+(path.basename(b).match(/(\d+)/) || [0, 0])[1]));
-    return { ok: all.length > 0, files: all, dir: out, err: all.length ? null : "PowerPoint не сохранил картинки" };
+    const walkPng = (root, skip) => { const all = []; const walk = (d) => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) { if (f !== skip) walk(f); } else if (/\.png$/i.test(n)) all.push(f); } }; if (fs.existsSync(root)) walk(root);
+      all.sort((a, b) => (+(path.basename(a).match(/(\d+)/) || [0, 0])[1]) - (+(path.basename(b).match(/(\d+)/) || [0, 0])[1])); return all; };
+    const all = walkPng(out, out2);
+    const okS = new Set(((r.out.match(/OK:([\d,\s]*)/) || [])[1] || "").split(",").map((x) => +x).filter(Boolean));
+    const ball = L.length ? walkPng(out2) : [];
+    const bg = all.map((f, k) => (okS.has(k + 1) && ball.length === all.length ? ball[k] : null));
+    return { ok: all.length > 0, files: all, bg, dir: out, err: all.length ? null : "PowerPoint не сохранил картинки" };
   }
   return { ok: false, err: "нет PowerPoint" };
 });

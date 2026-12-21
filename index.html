@@ -792,7 +792,7 @@ const DB={db:null,
 };
 const dirty=new Set();let saveT;
 /* версия разборщика PPTX: выросла — презентации перечитываются из исходного файла, чтобы исправления сразу работали */
-const PARSE_VER=6;
+const PARSE_VER=7;
 async function reparseItem(it,ask){
   let buf=it.orig||null;
   if(!buf&&NAT&&it.fpath){try{if(await NAT.exists(it.fpath))buf=(await NAT.readFile(it.fpath)).data;}catch(e){}}
@@ -838,7 +838,7 @@ function pdfCanvas(it,p,w){
     const v0=page.getViewport({scale:1,rotation:rot});const vp=page.getViewport({scale:w/v0.width,rotation:rot});
     c.width=Math.max(1,Math.round(vp.width));c.height=Math.max(1,Math.round(vp.height));
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
-    await page.render({canvasContext:ctx,viewport:vp,annotationMode:(pdfjsLib.AnnotationMode&&pdfjsLib.AnnotationMode.ENABLE_FORMS)||2,intent:'display'}).promise;return c;
+    await page.render({canvasContext:ctx,viewport:vp,annotationMode:(pdfjsLib.AnnotationMode&&pdfjsLib.AnnotationMode.ENABLE_STORAGE)||3,intent:'display'}).promise;return c;
   })();
   pdfCache.set(key,pr);while(pdfCache.size>40)pdfCache.delete(pdfCache.keys().next().value);
   pr.catch(()=>pdfCache.delete(key));return pr;
@@ -1322,7 +1322,7 @@ function collect(tree,P,tf,out){
       else if(n==='graphicFrame')frameObjs(el,P,tf,out);
       else if(n==='AlternateContent'){const fb=k1(el,'Fallback')||k1(el,'Choice');if(fb)collect(fb,P,tf,out);}
     }catch(err){console.warn('shape',err);}
-    if(P.kind==='slide'&&out.length>before){const id=spidOf(el);if(id!=null)for(let i=before;i<out.length;i++){if(n==='grpSp')(out[i].gsp=out[i].gsp||[]).push(id);else if(out[i].spid==null)out[i].spid=id;}}
+    if(P.kind==='slide'&&out.length>before){const id=spidOf(el);if(id!=null)for(let i=before;i<out.length;i++){if(n==='grpSp')(out[i].gsp=out[i].gsp||[]).push(id);else if(out[i].spid==null)out[i].spid=id;out[i].tsp=id;out[i].tnm=spNameOf(el);}}
   }
 }
 function buildSlideModel(D,s){
@@ -1480,6 +1480,15 @@ function fitAuto(root,tries=0){
 }
 /* ===== «Точно как в PowerPoint»: картинки слайдов, нарисованные самим PowerPoint ===== */
 const offLive=s=>(s.anim&&s.anim.length)||(s.objs||[]).some(o=>['video','audio','web','camera'].includes(o.t));
+/* «живые» фигуры слайда: видео, звук и всё, что анимируется, вместе с их группой верхнего уровня */
+function liveSet(s){const L=new Set();const tg=new Set((s.anim||[]).map(a=>a.tg));const top=new Set();
+  for(const o of s.objs||[])if(isMediaObj(o)||['web','camera'].includes(o.t)||tg.has(o.id)){L.add(o.id);if(o.tsp!=null)top.add(o.tsp);}
+  for(const o of s.objs||[])if(o.tsp!=null&&top.has(o.tsp))L.add(o.id);return L;}
+/* что спрятать в PowerPoint перед вторым снимком: фигуры верхнего уровня (номер — Windows, имя — Mac) */
+function liveHide(s){const L=liveSet(s);const objs=(s.objs||[]).filter(o=>L.has(o.id));if(!objs.length||objs.some(o=>o.tsp==null))return null;
+  const ids=[...new Set(objs.map(o=>+o.tsp))];const nm=new Map();for(const o of s.objs||[])if(o.tsp!=null){const a=nm.get(o.tnm)||new Set();a.add(o.tsp);nm.set(o.tnm,a);}
+  const names=[...new Set(objs.map(o=>o.tnm))];const uniq=names.every(n=>n&&nm.get(n).size===1);return {ids,names:uniq?names:[]};}
+function offBgUrl(it,s,opt){if(!s||!s.offb||OPT.office==='off'||opt.edit||!offLive(s)||!it.media||!it.media[s.offb])return null;return opt.urls?opt.urls[s.offb]:urlFor(it,s.offb);}
 function offUrl(it,s,opt){if(!s||!s.off||OPT.office==='off'||offLive(s)||!it.media||!it.media[s.off])return null;return opt.urls?opt.urls[s.off]:urlFor(it,s.off);}
 const OFFQ=[];let offBusy=false;
 function officeQueue(it){if(!NAT||!NAT.officeHas||!NAT.officeRender||OPT.office==='off'||!it||it.src!=='pptx'||it.offv===PARSE_VER)return;if(!OFFQ.includes(it))OFFQ.push(it);if(!offBusy)offRun();}
@@ -1489,9 +1498,12 @@ async function officeRender(it){
   let p=it.orig?await NAT.cacheWrite('pp-'+it.id+'.pptx',it.orig):null;
   if(!p&&it.fpath&&(await NAT.exists(it.fpath)))p=it.fpath;
   if(!p)return;
-  const tmp=it.orig?p:null;const r=await NAT.officeRender(p,2560);if(tmp)NAT.rmdir(tmp);if(!r||!r.ok){console.warn('PowerPoint не нарисовал слайды',r&&r.err);it.offv=PARSE_VER;return;}
+  const live=[];it.deck.slides.forEach((s,i)=>{if(offLive(s)){const h=liveHide(s);if(h)live.push({i:i+1,ids:h.ids,names:h.names});}});
+  const tmp=it.orig?p:null;const r=await NAT.officeRender(p,2560,live);if(tmp)NAT.rmdir(tmp);if(!r||!r.ok){console.warn('PowerPoint не нарисовал слайды',r&&r.err);it.offv=PARSE_VER;return;}
   const sl=it.deck.slides;if(r.files.length!==sl.length){console.warn('PowerPoint: другое число слайдов',r.files.length,sl.length);NAT.rmdir(r.dir);it.offv=PARSE_VER;return;}
-  for(let i=0;i<sl.length;i++){const f=r.files[i];if(!f)continue;const rd=await NAT.readFile(f);const k='__off_'+i;it.media[k]=new Blob([rd.data],{type:'image/png'});if(it.rt&&it.rt.urls&&it.rt.urls[k]){URL.revokeObjectURL(it.rt.urls[k]);delete it.rt.urls[k];}sl[i].off=k;}
+  for(let i=0;i<sl.length;i++){const f=r.files[i];if(!f)continue;const rd=await NAT.readFile(f);const k='__off_'+i;it.media[k]=new Blob([rd.data],{type:'image/png'});if(it.rt&&it.rt.urls&&it.rt.urls[k]){URL.revokeObjectURL(it.rt.urls[k]);delete it.rt.urls[k];}sl[i].off=k;
+    const bf=r.bg&&r.bg[i];delete sl[i].offb;if(bf){const bd=await NAT.readFile(bf);const kb='__offb_'+i;it.media[kb]=new Blob([bd.data],{type:'image/png'});if(it.rt&&it.rt.urls&&it.rt.urls[kb]){URL.revokeObjectURL(it.rt.urls[kb]);delete it.rt.urls[kb];}sl[i].offb=kb;}}
+  if(r.log)console.log('PowerPoint, фон живых слайдов:',r.log);
   NAT.rmdir(r.dir);it.offv=PARSE_VER;save(it);if(TH_CACHE)TH_CACHE.delete(it.id);
   if(curItem()===it&&!SH.on)refresh('all');else renderList();
   toast(`«${it.name}»: слайды нарисованы PowerPoint — показ будет точно как в нём`,3500);
@@ -1503,6 +1515,11 @@ function renderSlide(it,s,doc,opt={}){
   const offU=offUrl(it,s,opt);
   if(offU){const im=doc.createElement('img');im.className='offimg';im.src=offU;im.alt='';im.draggable=false;im.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';root.append(im);root.classList.add('offsl');
     if(!opt.edit)return root;}
+  /* слайд с видео/анимацией: фон, текст и графику рисует PowerPoint, поверх — только живые фигуры */
+  const offB=!offU&&offBgUrl(it,s,opt);
+  if(offB){const im=doc.createElement('img');im.className='offimg offbg';im.src=offB;im.alt='';im.draggable=false;im.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';root.append(im);
+    const L=liveSet(s);for(const o of s.objs){if(!L.has(o.id))continue;try{root.append(renderObj(o,it,doc,{...opt,num}));}catch(e){console.warn(e);}}
+    if(root.querySelector('.sh[data-sp]'))queueMicrotask(()=>fitAuto(root));return root;}
   for(const o of s.objs){try{root.append(renderObj(o,it,doc,{...opt,num}));}catch(e){console.warn(e);}}
   if(root.querySelector('.sh[data-sp]'))queueMicrotask(()=>fitAuto(root));
   return root;
@@ -1765,7 +1782,7 @@ function pdfTextInput(w,x,y,m){
 function snap(it){return JSON.stringify(it.kind==='deck'?it.deck:it.pages);}
 function restore(it,s){if(it.kind==='deck')it.deck=JSON.parse(s);else it.pages=JSON.parse(s);}
 function pushUndo(it,s){it=it||curItem();if(!it)return;it.rt.undo=it.rt.undo||[];it.rt.undo.push(s||snap(it));if(it.rt.undo.length>150)it.rt.undo.shift();it.rt.redo=[];}
-function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){it.edited=1;{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;}pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
+function mutate(fn,opt={}){const it=curItem();if(!it)return;const before=snap(it);fn(it);if(snap(it)!==before){it.edited=1;{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;if(sl&&sl.offb)delete sl.offb;}pushUndo(it,before);save(it);}if(!opt.quiet)refresh(opt.thumbsOnly?'thumbs':'all');}
 function undo(){const it=curItem();if(S.edit)commitEdit();if(!it||!it.rt.undo||!it.rt.undo.length){toast('Нечего отменять',1200);return;}it.rt.redo.push(snap(it));restore(it,it.rt.undo.pop());fixSel(it);save(it);refresh('all');}
 function redo(){const it=curItem();if(!it||!it.rt.redo||!it.rt.redo.length){toast('Нечего возвращать',1200);return;}it.rt.undo.push(snap(it));restore(it,it.rt.redo.pop());fixSel(it);save(it);refresh('all');}
 function fixSel(it){const n=pagesOf(it).length;S.si=Math.max(0,Math.min(S.si,n-1));const s=curSlide();S.osel=s?S.osel.filter(id=>s.objs.some(o=>o.id===id)):[];}
@@ -1932,7 +1949,7 @@ function commitEdit(){
     else if(o.text){o.text.paras=readParas(ed.root,o.text.paras);if(!o.text.paras.length)o.text.paras=[{al:'l',runs:[]}];if(o.tb){const el=objEl(o.id);const tx=el&&el.querySelector('.tx');if(tx)o.h=Math.max(20,Math.ceil(tx.scrollHeight));}}
   }
   savedRange=null;
-  if(snap(it)!==ed.before){{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;}it.edited=1;pushUndo(it,ed.before);save(it);}
+  if(snap(it)!==ed.before){{const sl=pagesOf(it)[S.si];if(sl&&sl.off)delete sl.off;if(sl&&sl.offb)delete sl.offb;}it.edited=1;pushUndo(it,ed.before);save(it);}
   else{const sl=pagesOf(it)[S.si];if(sl&&sl.off&&!SH.on)setTimeout(renderCanvas,0);}
   refresh('all');
 }
@@ -2532,7 +2549,7 @@ async function exportPptx(it){
         else if(isMediaObj(o)&&o.src&&it.media[o.src]){const b=it.media[o.src];const ext=MEXT[b.type]||(o.t==='video'?'mp4':'mp3');if(!mediaOut[o.src]){mediaOut[o.src]=`media${++mi}.${ext}`;z.file('ppt/media/'+mediaOut[o.src],b);}mexts.add(ext);
           const rA='rId'+(rels.length+2);rels.push(`<Relationship Id="${rA}" Type="http://schemas.microsoft.com/office/2007/relationships/media" Target="../media/${mediaOut[o.src]}"/>`);const rB='rId'+(rels.length+2);rels.push(`<Relationship Id="${rB}" Type="${RT}${o.t}" Target="../media/${mediaOut[o.src]}"/>`);
           const rP=mediaRef(o.poster&&it.media[o.poster]?o.poster:'__poster',rels);isPic[o.id]=1;
-          const trim=o.ts||o.tcut?`<p14:trim${o.ts?` st="${Math.round(o.ts*1000)}"`:''}${o.tcut?` end="${Math.round(o.tcut*1000)}"`:''}/>`:'';
+          const trim=(o.ts||o.tcut?`<p14:trim${o.ts?` st="${Math.round(o.ts*1000)}"`:''}${o.tcut?` end="${Math.round(o.tcut*1000)}"`:''}/>`:'')+(o.fi||o.fo?`<p14:fade${o.fi?` in="${Math.round(o.fi*1000)}"`:''}${o.fo?` out="${Math.round(o.fo*1000)}"`:''}/>`:'');
           parts.push(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${o.t==='video'?'Видео':'Звук'} ${id}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:${o.t}File r:link="${rB}"/><p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="${rA}">${trim}</p14:media></p:ext></p:extLst></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="${rP}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfX(o)}<a:prstGeom prst="${o.geo==='ellipse'?'ellipse':o.geo==='roundRect'?'roundRect':'rect'}"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);}
         else if(o.t==='chart'&&o.chart&&it.media['__chart_'+o.id]){const r=mediaRef('__chart_'+o.id,rels);isPic[o.id]=1;parts.push(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Диаграмма ${id}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${r}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfX(o)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`);}
         else if(o.t==='web'&&o.url){parts.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Сайт ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfX(o)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="F3F0EB"/></a:solidFill></p:spPr>${bodyX({anchor:'ctr',paras:[{al:'c',runs:[{t:'🌐 '+o.url,sz:24,c:'#0563C1',u:1}]}]},'p:txBody')}</p:sp>`);}
@@ -2674,10 +2691,10 @@ async function startShow(from,mode){
   syncBtns();paintShow(false);tick();bgStart();gClick(true);
 }
 function switchMode(m){if(m===SH.mode)return;if(m==='presenter'){$('#show').hidden=true;$('#pres').hidden=false;applyPresLayout();setTimeout(buildFilm,0);if(!openAud())showMsg('Окно зрителей не открылось — в просмотре Claude всплывающие окна запрещены.');}else{$('#pres').hidden=true;$('#show').hidden=false;closeAud();document.documentElement.requestFullscreen?.().catch(()=>{});}SH.mode=m;SH.w={};paintShow(false);}
-function endShow(){if(!SH.on)return;SH.on=false;ROLE_OVR={};bgStop();gClick(false);ffKill();document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!OUTL)closeScreens();setTimeout(()=>{prevKey='';refreshOuts();},80);SH.w={};SH.ink={};refresh('all');}
+function endShow(){if(!SH.on)return;SH.on=false;bgAcrossStop();ROLE_OVR={};bgStop();gClick(false);ffKill();document.querySelectorAll('#sStage video,#sStage audio,#pCur video,#pCur audio,#sBlank video').forEach(m=>{m._retired=1;try{m.pause();}catch(_){}});['#sStage','#pCur','#sBlank'].forEach(q=>{const e=$(q);e.innerHTML='';e._spSig=null;e.style.background='';});SH.spOn=false;SH.mm={};clearTimeout(SH.advT);const c=SH.seq[Math.min(SH.pos,SH.seq.length-1)];if(c){S.sel=S.items[c[0]].id;S.si=c[1];}$('#show').hidden=true;$('#pres').hidden=true;$('#grid').hidden=true;$('#pMsg').classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!OUTL)closeScreens();setTimeout(()=>{prevKey='';refreshOuts();},80);SH.w={};SH.ink={};refresh('all');}
 function showMsg(t,html){const m=$('#pMsg');if(html)m.innerHTML=t;else m.textContent=t;m.classList.add('on');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.remove('on'),10000);const b=m.querySelector('#msgAud');if(b)b.addEventListener('click',()=>{m.classList.remove('on');openOutputs();paintShow(false);});}
 function curPage(){const c=SH.seq[SH.pos];return c?[S.items[c[0]],c[1],c[0]]:[null,0,-1];}
-async function paintShow(anim=true){
+async function paintShow(anim=true){bgAcrossCheck();
   if(!SH.on)return;const [it,pi,ii]=curPage();if(it)syncFileTimer(ii);
   const tr=anim&&it?pagesOf(it)[pi].tr:null;
   ffKill();SH.mm={};SH.sl={};SH.trDelay=tr&&tr.t&&tr.t!=='none'?(tr.d||1)*1000:0;const aIdx=audOuts().findIndex(o=>!o.ndi);const sKey=SH.mode==='single'?'single':(aIdx>=0?'aud'+aIdx:'cur');
@@ -2939,6 +2956,7 @@ const fmtT=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.
 const isMediaObj=o=>o&&(o.t==='video'||o.t==='audio');
 
 /* ---------- PPTX: видео и звук ---------- */
+function spNameOf(el){const nv=[...el.children].find(c=>c.localName.startsWith('nv'));const c=nv&&k1(nv,'cNvPr');return c?(at(c,'name')||''):'';}
 function spidOf(el){const nv=[...el.children].find(c=>c.localName.startsWith('nv'));const c=nv&&k1(nv,'cNvPr');return c?at(c,'id'):null;}
 function mediaPic(pic,P,g){
   const nvPr=kp(pic,'nvPicPr','nvPr');if(!nvPr)return null;
@@ -2949,6 +2967,7 @@ function mediaPic(pic,P,g){
   const b=kp(pic,'blipFill','blip');const pr=b&&P.rels[rid(b,'embed')];const poster=pr&&pr.target&&P.D.media[pr.target]?pr.target:null;
   const o={id:uid(),t:vf?'video':'audio',x:g.x,y:g.y,w:g.w,h:g.h,src:tgt,poster};if(g.rot)o.rot=g.rot;
   const tr=m14&&m14.getElementsByTagNameNS('*','trim')[0];if(tr){const st=parseFloat(at(tr,'st'))||0,en=parseFloat(at(tr,'end'))||0;if(st)o.ts=st/1000;if(en)o.tcut=en/1000;}
+  const fd=m14&&m14.getElementsByTagNameNS('*','fade')[0];if(fd){const sec=v=>{if(v==null||v==='')return 0;if(/:/.test(v)){return v.split(':').reduce((a,x)=>a*60+(parseFloat(x)||0),0);}const n=parseFloat(v)||0;return n>30?n/1000:n;};const fi=sec(at(fd,'in')),fo=sec(at(fd,'out'));if(fi)o.fi=fi;if(fo)o.fo=fo;}
   if(!tgt)o.miss=1;
   return o;
 }
@@ -2990,7 +3009,7 @@ function parseTiming(root,objs){
   const tm=k1(root,'timing');if(!tm)return [];
   const bySp={};objs.forEach(o=>{if(o.spid!=null)(bySp[o.spid]=bySp[o.spid]||[]).push(o);(o.gsp||[]).forEach(g=>(bySp[g]=bySp[g]||[]).push(o));});
   for(const mn of tm.getElementsByTagNameNS('*','cMediaNode')){const sp=mn.getElementsByTagNameNS('*','spTgt')[0];const os=sp&&bySp[at(sp,'spid')];if(!os)continue;const ct=k1(mn,'cTn');
-    for(const o of os){if(!isMediaObj(o))continue;const v=at(mn,'vol');if(v!=null)o.vol=Math.max(0,Math.min(1,+v/100000));if(at(mn,'mute')==='1')o.vol=0;if(at(mn,'showWhenStopped')==='0')o.hide=1;if(ct&&at(ct,'repeatCount')==='indefinite')o.loop=1;}}
+    for(const o of os){if(!isMediaObj(o))continue;const v=at(mn,'vol');if(v!=null)o.vol=Math.max(0,Math.min(1,+v/100000));if(at(mn,'mute')==='1')o.vol=0;if(at(mn,'showWhenStopped')==='0')o.hide=1;if(ct&&at(ct,'repeatCount')==='indefinite')o.loop=1;const pv=mn.parentNode;if(pv&&pv.localName==='video'&&at(pv,'fullScrn')==='1')o.full=1;const ns=parseInt(at(mn,'numSld'));if(o.t==='audio'&&ns>1)o.across=ns;}}
   const out=[];
   const ms=[...tm.getElementsByTagNameNS('*','cTn')].find(c=>at(c,'nodeType')==='mainSeq');
   if(!ms)return out;
@@ -3206,7 +3225,8 @@ function liveMedia(w,master){
   if(FFN.ok)ffLive(w,master,it,pi,s);
   w.querySelectorAll('video[data-mid],audio[data-mid]').forEach(m=>{
     const o=s.objs.find(x=>x.id===m.dataset.mid);if(!o)return;const key=it.id+':'+pi+':'+o.id;
-    m.volume=o.vol??1;const ts=o.ts||0;
+    m.volume=o.vol??1;const ts=o.ts||0;mediaBehave(m,o,master);
+    if(master&&o.across&&o.auto&&bgAcross(m,o,key,ts))return;
     const begin=()=>{const st=SH.ms[key];
       if(st&&st.t!=null){try{m.currentTime=st.t;}catch(_){}if(st.play)safePlay(m,master);}
       else if(st&&st.play){try{m.currentTime=ts;}catch(_){}safePlay(m,master);}
@@ -3221,6 +3241,23 @@ function liveMedia(w,master){
     }else(SH.sl[key]=SH.sl[key]||new Set()).add(m);
   });
 }
+/* как в PowerPoint: «скрывать, когда не воспроизводится», «во весь экран», появление и исчезновение (fade) */
+function mediaBehave(m,o,master){const el=m.closest('.sh');const base=o.vol??1;const ts=o.ts||0;
+  const playing=()=>!m.paused&&!m.ended;
+  const full=on=>{if(!el||!o.full||o.t!=='video')return;const sl=el.closest('.sl');if(on&&el._full==null&&sl){el._full=el.style.cssText;el.style.left='0px';el.style.top='0px';el.style.width=sl.style.width;el.style.height=sl.style.height;el.style.transform='none';el.style.zIndex='60';m.style.objectFit='contain';m.style.background='#000';}
+    else if(!on&&el._full!=null){el.style.cssText=el._full;el._full=null;m.style.objectFit=o.fit||'fill';}};
+  const fade=()=>{if(!o.fi&&!o.fo)return 1;const t=m.currentTime-ts;let k=1;if(o.fi)k=Math.min(k,Math.max(0,t/o.fi));const te=m.duration?(m.duration-(o.tcut||0)):0;if(o.fo&&te)k=Math.min(k,Math.max(0,(te-m.currentTime)/o.fo));return k;};
+  let raf=0;const loop=()=>{raf=0;if(m._retired||!m.isConnected)return;const k=fade();if(o.t==='video')m.style.opacity=String(k);if(master)m.volume=Math.max(0,Math.min(1,base*k));if(playing()&&(o.fi||o.fo))raf=requestAnimationFrame(loop);};
+  const upd=()=>{if(m._retired)return;const p=playing();const te=m.duration?(m.duration-(o.tcut||0)):0;const idle=!p&&(m.ended||m.currentTime<=ts+0.05||!!(te&&m.currentTime>=te-0.05));full(!idle);if(el&&o.hide&&o.t==='video')el.style.visibility=idle?'hidden':'';if(!raf)loop();};
+  ['play','playing','pause','ended','seeked'].forEach(ev=>m.addEventListener(ev,upd));upd();
+}
+/* звук «через несколько слайдов» (фоновая музыка): играет дальше, пока не пройдёт нужное число слайдов */
+function bgAcross(m,o,key,ts){try{const [it,pi]=curPage();if(SH.bgA&&SH.bgA.key===key){m.muted=true;m.pause();return true;}
+    bgAcrossStop();const a=new Audio(m.currentSrc||m.src);a.volume=o.vol??1;a.loop=!!o.loop;try{a.currentTime=ts;}catch(_){}
+    SH.bgA={key,a,it:it&&it.id,from:pi,n:o.across};const go=()=>{a.play().catch(()=>{});};if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',()=>{try{a.currentTime=ts;}catch(_){}go();},{once:true});
+    m.muted=true;m.pause();return true;}catch(e){return false;}}
+function bgAcrossStop(){if(SH.bgA){try{SH.bgA.a.pause();SH.bgA.a.src='';}catch(_){}SH.bgA=null;}}
+function bgAcrossCheck(){const b=SH.bgA;if(!b)return;if(!SH.on){bgAcrossStop();return;}const [it,pi]=curPage();if(!it||it.id!==b.it||pi<b.from||pi>=b.from+b.n)bgAcrossStop();}
 function mediaEnded(o){if(o.end==='next'&&SH.on)setTimeout(()=>next('key'),200);}
 function syncSlaves(){if(!SH.on||!SH.mm)return;for(const k in SH.sl){const m=SH.mm[k];if(!m)continue;for(const s of SH.sl[k]){if(!s.isConnected){SH.sl[k].delete(s);continue;}if(Math.abs((s.currentTime||0)-(m.currentTime||0))>.3){try{s.currentTime=m.currentTime;}catch(_){}}if(m.paused&&!s.paused)s.pause();else if(!m.paused&&s.paused)s.play().catch(()=>{});}}}
 setInterval(syncSlaves,400);
@@ -3428,9 +3465,9 @@ function updMediaTab(deck,sel){
   let h='';
   if(isMediaObj(o)){
     h+=G('Просмотр',big('mPrev',IC.play,'Воспроизвести'));
-    h+=G('Параметры',`<div class="col"><label class="lab"><input type="checkbox" id="mAuto"${o.auto?' checked':''}> Запускать автоматически</label><label class="lab"><input type="checkbox" id="mLoop"${o.loop?' checked':''}> Повторять до остановки</label>${o.t==='audio'?`<label class="lab"><input type="checkbox" id="mHide"${o.hide?' checked':''}> Скрыть значок при показе</label>`:`<label class="lab">Вписать <select id="mFit"><option value="fill">Растянуть</option><option value="contain">Вписать</option><option value="cover">Заполнить</option></select></label>`}</div>
+    h+=G('Параметры',`<div class="col"><label class="lab"><input type="checkbox" id="mAuto"${o.auto?' checked':''}> Запускать автоматически</label><label class="lab"><input type="checkbox" id="mLoop"${o.loop?' checked':''}> Повторять до остановки</label>${o.t==='audio'?`<label class="lab"><input type="checkbox" id="mHide"${o.hide?' checked':''}> Скрыть значок при показе</label><label class="lab">Звучит на слайдах <input type="number" id="mAcr" min="1" max="999" value="${o.across||1}" style="width:64px"></label>`:`<label class="lab"><input type="checkbox" id="mFull"${o.full?' checked':''}> Во весь экран</label><label class="lab"><input type="checkbox" id="mHide"${o.hide?' checked':''}> Скрывать, когда не воспроизводится</label><label class="lab">Вписать <select id="mFit"><option value="fill">Растянуть</option><option value="contain">Вписать</option><option value="cover">Заполнить</option></select></label>`}</div>
       <div class="col"><label class="lab">По окончании <select id="mEnd"><option value="stay">Остаться</option><option value="next">Следующий слайд</option></select></label><label class="lab">Громкость <input type="range" id="mVol" min="0" max="100" value="${Math.round((o.vol??1)*100)}" style="width:100px"></label></div>`);
-    h+=G('Обрезка',`<div class="col"><label class="lab">Начать с <input type="number" id="mTs" min="0" step="0.5" value="${o.ts||0}" style="width:70px"> с</label><label class="lab">Отрезать в конце <input type="number" id="mTc" min="0" step="0.5" value="${o.tcut||0}" style="width:70px"> с</label>${o.dur?`<span class="lab">Длительность ${fmtT(o.dur)}</span>`:''}${o.ff&&o.finfo?`<span class="lab">Кодек ${esc(o.finfo.vcodecLong)} · встроенный движок</span>`:''}</div>`);
+    h+=G('Обрезка',`<div class="col"><label class="lab">Начать с <input type="number" id="mTs" min="0" step="0.5" value="${o.ts||0}" style="width:70px"> с</label><label class="lab">Отрезать в конце <input type="number" id="mTc" min="0" step="0.5" value="${o.tcut||0}" style="width:70px"> с</label><label class="lab">Появление <input type="number" id="mFi" min="0" max="30" step="0.25" value="${o.fi||0}" style="width:64px"> с</label><label class="lab">Исчезание <input type="number" id="mFo" min="0" max="30" step="0.25" value="${o.fo||0}" style="width:64px"> с</label>${o.dur?`<span class="lab">Длительность ${fmtT(o.dur)}</span>`:''}${o.ff&&o.finfo?`<span class="lab">Кодек ${esc(o.finfo.vcodecLong)} · встроенный движок</span>`:''}</div>`);
     if(o.t==='video')h+=G('Форма',`<div class="col"><label class="lab"><select id="mGeo"><option value="rect">Прямоугольник</option><option value="roundRect">Скруглённый</option><option value="ellipse">Круг / овал</option></select></label></div>`);
   }else if(o.t==='camera'){
     h+=G('Источник',`<div class="col"><select id="cDev" style="width:240px"><option value="">Камера по умолчанию</option></select><button class="sm" id="cAsk">Обновить список камер</button></div>`);
@@ -3448,7 +3485,7 @@ function updMediaTab(deck,sel){
   if(isMediaObj(o)){
     if(P.querySelector('#mFit'))P.querySelector('#mFit').value=o.fit||'fill';P.querySelector('#mEnd').value=o.end||'stay';if(P.querySelector('#mGeo'))P.querySelector('#mGeo').value=o.geo||'rect';
     on('mPrev','click',()=>previewMedia(o));
-    on('mAuto','change',e=>set(b=>b.auto=e.target.checked?1:0));on('mLoop','change',e=>set(b=>b.loop=e.target.checked?1:0));on('mHide','change',e=>set(b=>b.hide=e.target.checked?1:0));
+    on('mAuto','change',e=>set(b=>b.auto=e.target.checked?1:0));on('mLoop','change',e=>set(b=>b.loop=e.target.checked?1:0));on('mHide','change',e=>set(b=>b.hide=e.target.checked?1:0));on('mFull','change',e=>set(b=>b.full=e.target.checked?1:0));on('mAcr','change',e=>set(b=>b.across=Math.max(1,parseInt(e.target.value)||1)));on('mFi','change',e=>set(b=>b.fi=Math.max(0,+e.target.value||0)));on('mFo','change',e=>set(b=>b.fo=Math.max(0,+e.target.value||0)));
     on('mFit','change',e=>set(b=>b.fit=e.target.value));on('mEnd','change',e=>set(b=>b.end=e.target.value));on('mVol','change',e=>set(b=>b.vol=+e.target.value/100));
     on('mTs','change',e=>set(b=>b.ts=Math.max(0,+e.target.value||0)));on('mTc','change',e=>set(b=>b.tcut=Math.max(0,+e.target.value||0)));on('mGeo','change',e=>set(b=>b.geo=e.target.value));
   }else if(o.t==='camera'){
@@ -3572,7 +3609,7 @@ function timingXml(s,idMap,isPic){
     G.forEach((x,i)=>{const nt=g>0&&i===0?'clickEffect':x.e.st==='after'||(g===0&&i===0)?'afterEffect':'withEffect';const sd=Math.max(0,Math.round(x.t-(x.e.dl||0)*1000));
       inner+=`<p:par><p:cTn id="${N()}" fill="hold"><p:stCondLst><p:cond delay="${sd}"/></p:stCondLst><p:childTnLst>${effXml(x,nt)}</p:childTnLst></p:cTn></p:par>`;});
     seq+=`<p:par><p:cTn id="${N()}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>${g===0?'<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>':''}</p:stCondLst><p:childTnLst>${inner}</p:childTnLst></p:cTn></p:par>`;});
-  const mn=meds.map(o=>`<p:${o.t}><p:cMediaNode vol="${Math.round((o.vol??1)*100000)}"${o.hide?' showWhenStopped="0"':''}><p:cTn id="${N()}"${o.loop?' repeatCount="indefinite"':''} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${idMap[o.id]}"/></p:tgtEl></p:cMediaNode></p:${o.t}>`).join('');
+  const mn=meds.map(o=>`<p:${o.t}${o.t==='video'&&o.full?' fullScrn="1"':''}><p:cMediaNode vol="${Math.round((o.vol??1)*100000)}"${o.hide?' showWhenStopped="0"':''}${o.t==='audio'&&o.across>1?` numSld="${o.across}"`:''}><p:cTn id="${N()}"${o.loop?' repeatCount="indefinite"':''} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${idMap[o.id]}"/></p:tgtEl></p:cMediaNode></p:${o.t}>`).join('');
   const main=seq?`<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${seq}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>`:'';
   const bl=Object.entries(bld).map(([id,b])=>`<p:bldP spid="${id}" grpId="0"${b==='p'?' build="p"':' animBg="1"'}/>`).join('');
   return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>${main}${mn}</p:childTnLst></p:cTn></p:par></p:tnLst>${bl?`<p:bldLst>${bl}</p:bldLst>`:''}</p:timing>`;
@@ -3667,7 +3704,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.6';
+const PP_VERSION='1.1.7';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
