@@ -3345,7 +3345,7 @@ const KV={db:null,async open(){try{this.db=await new Promise((res,rej)=>{const r
 const SP={blob:null,url:null,ver:0};
 OPT.sp=Object.assign({bg:'#000000',mode:'fit',title:'',next:true,cd:'none',min:5,at:'10:00',label:'Начало через',cs:1,end:'stay',start:false,snd:false},OPT.sp||{});
 if(!window.PP_NATIVE)try{document.head.insertAdjacentHTML('beforeend',fontLinks());}catch(e){}
-if(window.PP_NATIVE&&PP_NATIVE.gfx)PP_NATIVE.gfx().then(g=>{window.GFX_SAFE=!!(g&&g.safe);}).catch(()=>{});
+if(window.PP_NATIVE&&PP_NATIVE.gfx)PP_NATIVE.gfx().then(g=>{window.GFX_MODE=(g&&g.mode)||'auto';window.GFX_OLDMAC=!!(g&&g.oldMac);if(GFX_MODE!=='auto')setTimeout(()=>toast('Графика: '+(GFX_MODE==='cpu'?'без видеокарты':'безопасная')+' · вернуть — меню выхода → Графика или ⌘⌥G',5000),1500);}).catch(()=>{});
 KV.open().then(async()=>{ufLoad().catch(()=>{});loadSysFonts();setTimeout(fontsChanged,4000);const b=await KV.get('splash');if(b){SP.blob=b;SP.url=URL.createObjectURL(b);SP.ver++;}});
 function spTarget(){const o=OPT.sp;if(o.cd==='min')return Date.now()+Math.max(0,+o.min||0)*60000;if(o.cd==='at'){const [h,m]=String(o.at||'0:0').split(':').map(Number);const d=new Date();d.setHours(h||0,m||0,0,0);return d.getTime();}return 0;}
 function spLeft(){return SH.spEnd?Math.max(0,SH.spEnd-Date.now()):0;}
@@ -3771,7 +3771,7 @@ setInterval(bgTick,2000);
 $('#oGClick').checked=OPT.gClick;$('#oGArrows').checked=!!OPT.gArrows;['oGClick','oGArrows'].forEach(id=>$('#'+id).addEventListener('change',()=>{OPT.gClick=$('#oGClick').checked;OPT.gArrows=$('#oGArrows').checked;saveOpt();if(SH.on)gClick(true);}));
 $('#oBg').checked=OPT.bgClick;$('#oBg').addEventListener('change',e=>{OPT.bgClick=e.target.checked;saveOpt();if(SH.on){OPT.bgClick?bgStart():bgStop();}});
 /* ================= ПЛЕЙЛИСТ ОДНИМ ФАЙЛОМ (.pont) ================= */
-const PP_VERSION='1.1.9';
+const PP_VERSION='1.1.10';
 const NAT=window.PP_NATIVE||null;
 if(NAT)document.documentElement.classList.add('native');
 const safeFn=s=>String(s||'file').replace(/[^\w.\-]+/g,'_').slice(-80)||'file';
@@ -4095,13 +4095,13 @@ function renderOutM(){
   h+=`<div class="orow"><button class="obtn${blk?' danger':''}" id="oBlk"${any?'':' disabled'}>■ ${blk?'Убрать чёрный':'Затемнить'}</button><button class="obtn${OTEST?' danger':''}" id="oTest"${any?'':' disabled'}>Тестовая таблица</button>${live?'<button class="obtn danger" id="oOff" title="Ctrl+Shift+D (⌘+Shift+D на Mac) — работает, даже если выход закрыл программу">Выключить экран · Ctrl+Shift+D</button>':''}</div>`;
   h+=`<div class="orow"><button class="obtn" id="oLay">▦ Раскладка режима докладчика…</button></div><p class="ohint">Если выход закрыл программу — Ctrl+Shift+D (⌘+Shift+D на Mac) или Esc выключит его.</p>`;
   if(NAT)h+=`<label class="ochk"><input type="checkbox" id="oAuto"${OPT.outAuto?' checked':''}> Включать видеовыход сам — при запуске программы и при подключении экрана</label>`;
-  if(NAT&&NAT.gfx)h+=`<label class="ochk"><input type="checkbox" id="oGfx"${window.GFX_SAFE?' checked':''}> Безопасная графика — если окно рябит полосами или текст рассыпается (программа перезапустится)</label>`;
+  if(NAT&&NAT.gfx){const gm=window.GFX_MODE||'auto';h+=`<h4>Графика</h4><div class="oseg" id="oGfx">${[['auto','Авто'],['safe','Безопасная'],['cpu','Без видеокарты']].map(([k,n])=>`<button data-g="${k}" class="${gm===k?'on':''}">${n}</button>`).join('')}</div><p class="ohint">Если окно идёт полосами или текст рассыпается — «Безопасная», не помогло — «Без видеокарты». Программа перезапустится, плейлист сохранится. Если ничего не видно — нажмите ⌘⌥G (Ctrl+Alt+G): следующий режим.${window.GFX_OLDMAC?' На этом Mac (старая macOS) программа уже рисует через OpenGL.':''}</p>`;}
   if(NAT&&NAT.platform==='windows')h+=`<p class="ohint">При запуске показа программа сама включает второй экран в режиме «Расширить» (Windows), если он подключён, но не включён.</p>`;
   const nd=(ndiSt&&ndiSt.on)||OPT.ndi.on;B.dataset.tab=B.dataset.tab||'scr';B.innerHTML=`<div class="otabs"><button data-ot="scr">Экраны</button><button data-ot="ndi">NDI${nd?' <i class="ondot"></i>':''}</button></div><div class="osc">${h}</div>`;
   B.querySelectorAll('[data-ot]').forEach(b=>{b.classList.toggle('on',b.dataset.ot===B.dataset.tab);b.addEventListener('click',()=>{B.dataset.tab=b.dataset.ot;renderOutM();});});
   const reopen=()=>{OUTL=true;closeScreens();openOutputs();setTimeout(refreshOuts,250);};
   outModeBind(B,renderOutM);
-  const gx=B.querySelector('#oGfx');if(gx)gx.addEventListener('change',async()=>{if(SH.on){gx.checked=!gx.checked;toast('Сначала завершите показ',2500);return;}toast('Перезапускаю программу…',2000);setTimeout(()=>NAT.gfx(gx.checked),400);});
+  B.querySelectorAll('#oGfx [data-g]').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('on'))return;if(SH.on){toast('Сначала завершите показ',2500);return;}toast('Перезапускаю программу…',2000);setTimeout(()=>NAT.gfx(b.dataset.g),400);}));
   B.querySelectorAll('.orole').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(OPT.outMode!=='manual'){toast('Сейчас «Авто» — выбирает программа. Нажмите «Вручную», чтобы выбрать самому',3500);return;}const k=g.dataset.k;const x=L.find(s=>scrKey(s)===k);if(!x)return;setRole(k,b.dataset.r);updOutInfo();
     OUTS.filter(o=>o.s===x).forEach(o=>{try{o.w.close();}catch(_){}});OUTS=OUTS.filter(o=>o.s!==x);
     if(b.dataset.r!=='off'&&(OUTL||SH.on||OPT.outAuto))reopen();else{if(!OUTS.some(o=>alive(o)&&!o.ndi))OUTL=false;updOutBtn();if(SH.on)paintShow(false);}

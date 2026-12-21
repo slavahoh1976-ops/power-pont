@@ -34,10 +34,18 @@ let ffServer = null;
 
 // видео со звуком запускаются сами (окна зрителей открываются без щелчка)
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
-/* «Безопасная графика»: если окно рябит, текст рассыпается полосами — рисовать текст и картинки процессором (видео и выходы остаются на видеокарте) */
+/* Графика. На старых Mac (macOS до 11, Mojave и др.) Chromium через Metal рисует окно полосами и «рассыпает» текст —
+   там рисуем через OpenGL. Режимы: auto · safe (OpenGL + текст и картинки процессором) · cpu (без видеокарты). ⌘⌥G / Ctrl+Alt+G — следующий режим */
 const GFX_FILE = () => path.join(app.getPath("userData"), "gfx.json");
-let GFX = { safe: false }; try { GFX = Object.assign(GFX, JSON.parse(fs.readFileSync(GFX_FILE(), "utf8"))); } catch (e) { /* */ }
-if (GFX.safe) { app.commandLine.appendSwitch("disable-gpu-rasterization"); app.commandLine.appendSwitch("disable-zero-copy"); app.commandLine.appendSwitch("force-gpu-mem-available-mb", "4096"); }
+let GFX = { mode: "auto" }; try { const g = JSON.parse(fs.readFileSync(GFX_FILE(), "utf8")); GFX.mode = g.mode || (g.safe ? "safe" : "auto"); } catch (e) { /* */ }
+const OLD_MAC = process.platform === "darwin" && parseInt(os.release(), 10) < 20;
+if (GFX.mode === "cpu") app.disableHardwareAcceleration();
+else {
+  if (OLD_MAC || GFX.mode === "safe") app.commandLine.appendSwitch("use-angle", "gl");
+  if (GFX.mode === "safe") { app.commandLine.appendSwitch("disable-gpu-rasterization"); app.commandLine.appendSwitch("disable-zero-copy"); app.commandLine.appendSwitch("force-gpu-mem-available-mb", "4096"); }
+}
+function gfxSet(mode) { GFX.mode = mode; try { fs.writeFileSync(GFX_FILE(), JSON.stringify(GFX)); } catch (e) { return false; } app.relaunch(); app.exit(0); return true; }
+const GFX_NEXT = { auto: "safe", safe: "cpu", cpu: "auto" };
 
 const FIRST = app.requestSingleInstanceLock();
 if (!FIRST) app.quit();
@@ -201,6 +209,8 @@ function createMain() {
   });
   main.on("closed", () => { for (const w of outs.values()) try { if (!w.isDestroyed()) w.close(); } catch (e) { /* закрыто */ } main = null; app.quit(); });
   main.loadFile(INDEX);
+  // ⌘⌥G / Ctrl+Alt+G — следующий режим графики (работает, даже если окно «рассыпалось»)
+  main.webContents.on("before-input-event", (e, i) => { if (i.type === "keyDown" && i.alt && (i.meta || i.control) && i.code === "KeyG") { e.preventDefault(); gfxSet(GFX_NEXT[GFX.mode] || "safe"); } });
   if (process.env.PP_SELFTEST) selftest(process.env.PP_SELFTEST);
 }
 
@@ -471,7 +481,7 @@ function systemFonts() {
   for (const d of fontDirs()) walk(d, 0);
   SYSFONTS = [...fams].sort((a, b) => a.localeCompare(b, "ru")); return SYSFONTS;
 }
-ipcMain.handle("pp-gfx", async (e, safe) => { if (safe === undefined) return GFX; GFX.safe = !!safe; try { fs.writeFileSync(GFX_FILE(), JSON.stringify(GFX)); } catch (er) { return { ok: false }; } app.relaunch(); app.exit(0); return { ok: true }; });
+ipcMain.handle("pp-gfx", async (e, mode) => { if (mode === undefined) return { mode: GFX.mode, oldMac: OLD_MAC }; return { ok: gfxSet(mode === true ? "safe" : mode === false ? "auto" : String(mode)) }; });
 ipcMain.handle("pp-sysfonts", async () => { try { return systemFonts(); } catch (e) { return []; } });
 ipcMain.handle("pp-office-render", async (e, src, width, live) => {
   if (!src || !fs.existsSync(src)) return { ok: false, err: "нет файла" };
